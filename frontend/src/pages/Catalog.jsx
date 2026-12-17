@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../api.js'
 import { MAX_QUANTITY, useShop } from '../shop.jsx'
-import { ErrorNote, Photo, useTitle } from '../ui.jsx'
+import { ErrorNote, Photo, Stock, useTitle } from '../ui.jsx'
 
 export default function Catalog() {
   const { config, money } = useShop()
@@ -57,8 +57,8 @@ export default function Catalog() {
         </div>
       )}
       {data && data.items.length > 0 && (
-        <ul className="shelf" aria-busy={loading}>
-          {data.items.map((p) => <ShelfItem key={p.id} product={p} />)}
+        <ul className="cards" aria-busy={loading}>
+          {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
         </ul>
       )}
       {data && data.totalPages > 1 && (
@@ -72,34 +72,31 @@ export default function Catalog() {
   )
 }
 
-function ShelfItem({ product }) {
-  const { cart, setQuantity, money } = useShop()
+function ProductCard({ product }) {
+  const { cart, config, setQuantity, money } = useShop()
   const inCart = cart[product.id] ?? 0
   const soldOut = product.stock === 0
   return (
-    <li className={soldOut ? 'sold-out' : undefined}>
+    <li className={soldOut ? 'card sold-out' : 'card'}>
       <Link to={`/product/${product.id}`}>
-        <span className="stand"><Photo product={product} /></span>
-        <span className="shelf-label">
-          <span className="name">{product.name}</span>
-          <span className="price">{money(product.price)}</span>
-        </span>
+        <span className="card-photo"><Photo product={product} /></span>
+        <span className="card-category">{product.category}</span>
+        <span className="card-name">{product.name}</span>
+        <span className="card-price">{money(product.price)}</span>
+        {!soldOut && product.price >= config.freeDeliveryAbove && <span className="card-delivery">Free delivery</span>}
+        <span className="card-stock"><Stock count={product.stock} /></span>
       </Link>
-      <div className="shelf-action">
-        {soldOut ? (
-          <span className="muted">Out of stock</span>
-        ) : (
-          <button
-            className="button quiet"
-            aria-label={`Add ${product.name} to cart`}
-            disabled={inCart >= Math.min(product.stock, MAX_QUANTITY)}
-            onClick={() => setQuantity(product.id, inCart + 1)}
-          >
-            Add to cart
-          </button>
-        )}
-        {inCart > 0 && <span className="in-cart" role="status">{inCart} in cart</span>}
-      </div>
+      {!soldOut && (
+        <button
+          className="button"
+          aria-label={`Add ${product.name} to cart`}
+          disabled={inCart >= Math.min(product.stock, MAX_QUANTITY)}
+          onClick={() => setQuantity(product.id, inCart + 1)}
+        >
+          Add to cart
+        </button>
+      )}
+      {inCart > 0 && <span className="in-cart" role="status">{inCart} in cart</span>}
     </li>
   )
 }

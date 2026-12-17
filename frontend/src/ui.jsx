@@ -72,6 +72,12 @@ export function Photo({ product }) {
   return <span className="no-photo" aria-hidden="true">{product.name[0]}</span>
 }
 
+/** How many are left, or "Out of stock". */
+export function Stock({ count }) {
+  if (count === 0) return <span className="stock out">Out of stock</span>
+  return <span className={count <= 5 ? 'stock few' : 'stock'}>{count <= 5 ? `Only ${count} left` : `${count} in stock`}</span>
+}
+
 const STATUS = {
   PLACED: 'Order placed',
   SHIPPED: 'Shipped',

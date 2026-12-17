@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../api.js'
 import { MAX_QUANTITY, useShop } from '../shop.jsx'
-import { ErrorNote, Photo, Quantity, useTitle } from '../ui.jsx'
+import { ErrorNote, Photo, Quantity, Stock, useTitle } from '../ui.jsx'
 
 export default function ProductPage() {
   const { id } = useParams()
@@ -33,8 +33,7 @@ export default function ProductPage() {
         <p className="price">{money(product.price)}</p>
         <p className="description">{product.description}</p>
 
-        {product.stock === 0 && <p><strong>Out of stock</strong></p>}
-        {product.stock > 0 && product.stock <= 5 && <p><strong>Only {product.stock} left</strong></p>}
+        <p><Stock count={product.stock} /></p>
 
         {left > 0 && (
           <div className="buy">
