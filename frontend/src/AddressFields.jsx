@@ -9,7 +9,7 @@ export default function AddressFields({ value, onChange, errors = {} }) {
   const field = (name, label, props) => (
     <Field label={label} value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value })} error={errors[name]} required {...props} />
   )
-  return (
+  return (  
     <div className="fields">
       {field('fullName', 'Full name', { autoComplete: 'name', maxLength: 100 })}
       {field('phone', 'Mobile number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel-national', pattern: '[6-9][0-9]{9}', title: '10-digit mobile number', hint: '10 digits, without +91' })}
