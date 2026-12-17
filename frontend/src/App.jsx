@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import AccountMenu from './AccountMenu.jsx'
 import { useShop } from './shop.jsx'
 import { useTitle } from './ui.jsx'
 import Catalog from './pages/Catalog.jsx'
@@ -9,6 +10,12 @@ import Checkout from './pages/Checkout.jsx'
 import SignIn from './pages/SignIn.jsx'
 import { OrderPage, Orders } from './pages/Orders.jsx'
 import Account from './pages/Account.jsx'
+import Addresses from './pages/Addresses.jsx'
+import Coupons from './pages/Coupons.jsx'
+import Notifications from './pages/Notifications.jsx'
+import NotYet from './pages/NotYet.jsx'
+import Wishlist from './pages/Wishlist.jsx'
+import AdminCoupons from './pages/AdminCoupons.jsx'
 import AdminOrders from './pages/AdminOrders.jsx'
 import AdminProducts from './pages/AdminProducts.jsx'
 import AdminProductForm from './pages/AdminProductForm.jsx'
@@ -35,6 +42,19 @@ export default function App() {
           <Route path="/orders" element={<SignedIn><Orders /></SignedIn>} />
           <Route path="/orders/:id" element={<SignedIn><OrderPage /></SignedIn>} />
           <Route path="/account" element={<SignedIn><Account /></SignedIn>} />
+          <Route path="/addresses" element={<SignedIn><Addresses /></SignedIn>} />
+          <Route path="/coupons" element={<SignedIn><Coupons /></SignedIn>} />
+          <Route path="/notifications" element={<SignedIn><Notifications /></SignedIn>} />
+          <Route path="/wishlist" element={<SignedIn><Wishlist /></SignedIn>} />
+          <Route
+            path="/saved-cards"
+            element={<SignedIn><NotYet title="Saved Cards & Wallet">We don't take online payments yet, so there are no cards to save. Every order is paid in cash on delivery.</NotYet></SignedIn>}
+          />
+          <Route
+            path="/gift-cards"
+            element={<SignedIn><NotYet title="Gift Cards">Gift cards aren't available yet. Every order is paid in cash on delivery.</NotYet></SignedIn>}
+          />
+          <Route path="/admin/coupons" element={<SignedIn admin><AdminCoupons /></SignedIn>} />
           <Route path="/admin" element={<SignedIn admin><AdminOrders /></SignedIn>} />
           <Route path="/admin/products" element={<SignedIn admin><AdminProducts /></SignedIn>} />
           <Route path="/admin/products/:id" element={<SignedIn admin><AdminProductForm /></SignedIn>} />
@@ -47,11 +67,11 @@ export default function App() {
 
 /** Sends visitors to sign in first, then back to the page they wanted. */
 function SignedIn({ admin, children }) {
-  const { session } = useShop()
+  const { session, loggedOut } = useShop()
   const location = useLocation()
   if (!session) {
-    // Someone who just signed out on the account page shouldn't be sent back there.
-    const from = location.pathname === '/account' ? undefined : location.pathname
+    // After Logout, the next person to sign in shouldn't land on the previous person's page.
+    const from = loggedOut.current ? undefined : location.pathname
     return <Navigate to="/sign-in" replace state={{ from }} />
   }
   if (admin && session.role !== 'ADMIN') return <NotFound />
@@ -61,6 +81,7 @@ function SignedIn({ admin, children }) {
         <nav className="tabs" aria-label="Manage shop">
           <NavLink to="/admin" end>Orders</NavLink>
           <NavLink to="/admin/products">Products</NavLink>
+          <NavLink to="/admin/coupons">Coupons</NavLink>
         </nav>
       )}
       {children}
@@ -76,9 +97,7 @@ function Header() {
         <Link className="brand" to="/">{config.name}</Link>
         <Search />
         <nav aria-label="Account and cart">
-          {session?.role === 'ADMIN' && <Link to="/admin">Manage shop</Link>}
-          {session && <Link to="/orders">Orders</Link>}
-          {session ? <Link to="/account">Account</Link> : <Link to="/sign-in">Sign in</Link>}
+          {session ? <AccountMenu /> : <Link to="/sign-in">Sign in</Link>}
           <Link className="cart-link" to="/cart">
             Cart <span aria-label={`${cartCount} items`}>{cartCount}</span>
           </Link>

@@ -1,4 +1,4 @@
-# My Shop
+# Riyaz General stores
 
 An online shop: React website, Java (Spring Boot) server.
 

@@ -1,6 +1,7 @@
 package com.shop;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -121,7 +122,60 @@ class ShopFlowTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void couponsReduceTheTotalOnlyWhileTheyWork() throws Exception {
+        String code = "T" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String alice = customer();
+        String coupon = "{\"code\":\"" + code + "\",\"percentOff\":15,\"minimumOrder\":500}";
+        mvc.perform(auth(post("/api/admin/coupons"), alice).content(coupon)).andExpect(status().isForbidden());
+        long id = json.readTree(mvc.perform(auth(post("/api/admin/coupons"), admin()).content(coupon))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("id").asLong();
+
+        // 1 x 300 is below the minimum order; 2 x 300 - 90 + 49 delivery = 559
+        mvc.perform(auth(post("/api/orders"), alice).content(withCoupon(1, "304", code))).andExpect(status().isConflict());
+        mvc.perform(auth(post("/api/orders"), alice).content(withCoupon(2, "559", code))).andExpect(status().isCreated());
+
+        mvc.perform(auth(put("/api/admin/coupons/" + id + "/active"), admin()).content("{\"active\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(auth(post("/api/orders"), alice).content(withCoupon(2, "559", code))).andExpect(status().isConflict());
+        assertThat(stock()).isEqualTo(3);
+    }
+
+    @Test
+    void addressesWishlistAndNotificationsArePrivate() throws Exception {
+        String alice = customer();
+        String bob = customer();
+        String address = """
+                {"fullName":"A","phone":"9876543210","line":"1 Road","city":"Pune","state":"MH","pincode":"411001"}""";
+        long id = json.readTree(mvc.perform(auth(post("/api/me/addresses"), alice).content(address))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("id").asLong();
+        mvc.perform(auth(put("/api/me/addresses/" + id), bob).content(address)).andExpect(status().isNotFound());
+        mvc.perform(auth(delete("/api/me/addresses/" + id), bob)).andExpect(status().isNotFound());
+
+        mvc.perform(auth(put("/api/me/wishlist/" + mug), alice)).andExpect(status().isOk());
+        mvc.perform(auth(put("/api/me/wishlist/" + mug), alice)).andExpect(status().isOk());
+        order(alice, 1, "349");
+        assertThat(list("/api/me/addresses", alice)).hasSize(1);
+        assertThat(list("/api/me/wishlist", alice)).hasSize(1);
+        assertThat(list("/api/me/notifications", alice)).hasSize(1);
+        for (String path : new String[] {"addresses", "wishlist", "notifications"}) {
+            assertThat(list("/api/me/" + path, bob)).isEmpty();
+            mvc.perform(get("/api/me/" + path)).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(auth(delete("/api/me/wishlist/" + mug), alice)).andExpect(status().isOk());
+        assertThat(list("/api/me/wishlist", alice)).isEmpty();
+    }
+
     // ---- helpers ----
+
+    private JsonNode list(String url, String token) throws Exception {
+        return json.readTree(mvc.perform(auth(get(url), token)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+    }
+
+    private String withCoupon(int quantity, String total, String code) {
+        return orderBody(quantity, total).replace("\"expectedTotal\"", "\"couponCode\":\"" + code + "\",\"expectedTotal\"");
+    }
 
     private int stock() {
         return products.findById(mug).orElseThrow().getStock();

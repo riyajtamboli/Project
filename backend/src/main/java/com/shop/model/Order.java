@@ -39,7 +39,19 @@ public class Order {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal deliveryFee;
 
+    /** Null when no coupon was used, as on every order placed before coupons existed. */
+    @Column(precision = 12, scale = 2)
+    private BigDecimal discount;
+
+    @Column(length = 20)
+    private String couponCode;
+
     protected Order() {}
+
+    public void applyCoupon(Coupon coupon) {
+        this.couponCode = coupon.getCode();
+        this.discount = coupon.discountOn(subtotal);
+    }
 
     public Order(User customer, Address address, List<OrderItem> items, BigDecimal subtotal, BigDecimal deliveryFee) {
         this.customer = customer;
@@ -60,5 +72,7 @@ public class Order {
     public List<OrderItem> getItems() { return items; }
     public BigDecimal getSubtotal() { return subtotal; }
     public BigDecimal getDeliveryFee() { return deliveryFee; }
-    public BigDecimal getTotal() { return subtotal.add(deliveryFee); }
+    public BigDecimal getDiscount() { return discount == null ? BigDecimal.ZERO : discount; }
+    public String getCouponCode() { return couponCode; }
+    public BigDecimal getTotal() { return subtotal.subtract(getDiscount()).add(deliveryFee); }
 }

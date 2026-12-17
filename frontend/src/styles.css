@@ -72,6 +72,24 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0.5rem 0
   border-radius: 4px; background: var(--label); color: var(--ink); text-align: center; font-weight: 750;
 }
 
+.account { position: relative; }
+.account-button { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0; border: 0; background: none; }
+.account-name { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+.icon { flex: none; width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon.arrow { width: 1.1rem; height: 1.1rem; stroke-width: 2.2; transition: transform 0.15s; }
+[aria-expanded='true'] > .icon.arrow { transform: rotate(180deg); }
+.account-menu {
+  position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 10; width: 16rem; max-height: calc(100vh - 5rem); overflow-y: auto; padding: 1rem 0 0.5rem;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgb(22 36 30 / 0.22);
+}
+.account-menu p { margin: 0 0 0.25rem; padding: 0 1.25rem; font-weight: 750; }
+.account-menu li > * { display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 2.9rem; padding: 0 1.25rem; border: 0; background: none; }
+.header .account-menu a { padding: 0 1.25rem; }
+.header .account-menu li > *:hover { background: #e9efeb; text-decoration: none; }
+
+.count { padding: 0 0.5rem; border-radius: 4px; background: var(--label); color: var(--ink); font-size: 0.9rem; font-weight: 750; }
+.account-menu .count { margin-left: auto; }
+
 /* ---- catalogue ---- */
 .catalog-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 2rem; }
 .filters { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
@@ -83,7 +101,7 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0.5rem 0
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
 .cards[aria-busy='true'] { opacity: 0.6; }
-.card { display: flex; flex-direction: column; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; transition: box-shadow 0.15s; }
+.card { position: relative; display: flex; flex-direction: column; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; transition: box-shadow 0.15s; }
 .card:hover { box-shadow: 0 4px 18px rgb(22 36 30 / 0.16); }
 .card a { flex: 1; display: flex; flex-direction: column; align-items: flex-start; color: inherit; text-decoration: none; }
 .card-photo { display: flex; align-items: center; justify-content: center; width: 100%; height: 12.5rem; margin-bottom: 1rem; }
@@ -100,14 +118,19 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0.5rem 0
 .card .button { width: 100%; margin-top: 0.9rem; }
 .in-cart { margin-top: 0.4rem; text-align: center; font-size: 0.9rem; font-weight: 600; }
 .sold-out .card-photo { opacity: 0.45; filter: grayscale(1); }
+.heart-button {
+  position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--muted);
+}
+.heart-button:hover, .heart-button[aria-pressed='true'] { color: #d0314a; }
+.heart-button[aria-pressed='true'] .icon { fill: currentColor; }
 .stock { color: var(--muted); font-variant-numeric: tabular-nums; }
 .stock.few { color: var(--bad); font-weight: 650; }
 .stock.out { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 4px; background: var(--bad); color: #fff; font-weight: 650; }
 
 /* The large photo on a product's own page. */
-.stand { display: flex; align-items: center; justify-content: center; height: 15rem; padding: 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.stand { position: relative; display: flex; align-items: center; justify-content: center; height: 15rem; padding: 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
 .stand img { width: 100%; height: 100%; object-fit: contain; }
-.no-photo { opacity: 0.4; filter: grayscale(1); }
 .no-photo {
   display: grid; place-items: center; width: 60%; max-width: 9rem; height: 80%;
   background: #dfe7e2; color: var(--brand); border-radius: 6px; font-size: 3.5rem; font-weight: 800;
@@ -161,12 +184,20 @@ hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0.5rem 0
 .status.delivered { background: #cfe9d9; }
 .status.cancelled { background: #e3e6e4; }
 
+.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.boxes li { padding: 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.boxes p { margin: 0 0 0.35rem; }
+.coupon-value { color: var(--brand); font-size: 1.5rem; font-weight: 800; }
+.address-form { max-width: 44rem; }
+.notices li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.notices .muted { margin-left: auto; font-size: 0.9rem; }
+
 /* ---- forms ---- */
 .stack { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
 .wide { grid-column: 1 / -1; }
 .field label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
-.field input, .field textarea { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--card); }
+.field input, .field select, .field textarea { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--muted); border-radius: 6px; background: var(--card); }
 .field [aria-invalid] { border: 2px solid var(--bad); }
 .check { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
 .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--brand); }
@@ -199,7 +230,13 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 @media (max-width: 40rem) {
   .page { padding-top: 1.25rem; }
   .search { order: 3; flex-basis: 100%; max-width: none; }
-  .header nav { gap: 0.9rem; font-size: 0.95rem; }
+  .brand { font-size: 1.1rem; }
+  .header-inner { column-gap: 0.75rem; }
+  .header nav { gap: 0.75rem; font-size: 0.95rem; }
+  .account-name { max-width: 4rem; }
+  .account { position: static; }
+  .header { position: relative; }
+  .account-menu { top: 3.75rem; right: 1rem; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .card { padding: 0.65rem; }
   .card-photo { height: 8.5rem; margin-bottom: 0.65rem; }

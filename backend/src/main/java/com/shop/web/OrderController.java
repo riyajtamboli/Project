@@ -39,7 +39,7 @@ class OrderController {
     public OrderView place(@AuthenticationPrincipal Jwt token, @Valid @RequestBody OrderRequest r) {
         var quantities = new LinkedHashMap<Long, Integer>();
         r.items().forEach(i -> quantities.merge(i.productId(), i.quantity(), Integer::sum));
-        return OrderView.of(service.place(userId(token), quantities, r.address(), r.expectedTotal()));
+        return OrderView.of(service.place(userId(token), quantities, r.address(), r.expectedTotal(), r.couponCode()));
     }
 
     @GetMapping

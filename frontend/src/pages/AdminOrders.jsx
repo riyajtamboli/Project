@@ -72,7 +72,7 @@ function AdminOrder({ order, onChange }) {
       </div>
       <ul>
         {order.items.map((i) => <li key={i.productId}>{i.quantity} × {i.productName}</li>)}
-        <li><strong>{money(order.total)}</strong> cash on delivery</li>
+        <li><strong>{money(order.total)}</strong> cash on delivery{order.couponCode && `, coupon ${order.couponCode}`}</li>
       </ul>
       <address>
         {address.fullName}<br />{address.line}<br />{address.city}, {address.state} {address.pincode}<br />

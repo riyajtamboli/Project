@@ -59,7 +59,10 @@ export function useApi(path) {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!path) return
+    if (!path) {
+      setState({ data: null, error: null, path: null })
+      return
+    }
     const controller = new AbortController()
     api(path, { signal: controller.signal }).then(
       (data) => setState({ data, error: null, path }),

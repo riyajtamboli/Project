@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { readSession, useApi, writeSession } from './api.js'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { api, readSession, useApi, writeSession } from './api.js'
 
 const CART_KEY = 'shop.cart'
 export const MAX_QUANTITY = 99
@@ -20,6 +20,10 @@ export function ShopProvider({ children }) {
   const { data: config, error, reload } = useApi('/config')
   const [session, setSession] = useState(readSession)
   const [cart, setCart] = useState(readCart)
+  const loggedOut = useRef(false) // true from pressing Logout until the sign-in page opens
+  const wishlist = useApi(session ? '/me/wishlist' : null)
+  const { reload: reloadWishlist, setData: setWishlist } = wishlist
+  const { data: unread, reload: reloadUnread } = useApi(session ? '/me/notifications/unread' : null)
 
   useEffect(() => {
     // "storage" fires when another browser tab changes the cart or signs out.
@@ -59,9 +63,21 @@ export function ShopProvider({ children }) {
         updateCart(next)
       },
       clearCart: () => updateCart({}),
-      signOut: () => writeSession(null),
+      loggedOut,
+      signOut() {
+        loggedOut.current = true
+        writeSession(null)
+      },
+      wishlist: (session && wishlist.data) || [],
+      wishlistReady: Boolean(wishlist.data),
+      wishlistError: wishlist.error,
+      reloadWishlist,
+      setWished: (id, wished) =>
+        api(`/me/wishlist/${id}`, { method: wished ? 'PUT' : 'DELETE' }).then((list) => setWishlist(() => list), reloadWishlist),
+      unread: unread ?? 0,
+      reloadUnread,
     }
-  }, [config, session, cart])
+  }, [config, session, cart, wishlist.data, wishlist.error, reloadWishlist, setWishlist, unread, reloadUnread])
 
   if (error) {
     return (

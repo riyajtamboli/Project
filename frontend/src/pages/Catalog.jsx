@@ -1,7 +1,8 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApi } from '../api.js'
-import { MAX_QUANTITY, useShop } from '../shop.jsx'
-import { ErrorNote, Photo, Stock, useTitle } from '../ui.jsx'
+import ProductCard from '../ProductCard.jsx'
+import { useShop } from '../shop.jsx'
+import { ErrorNote, useTitle } from '../ui.jsx'
 
 export default function Catalog() {
   const { config, money } = useShop()
@@ -69,34 +70,5 @@ export default function Catalog() {
         </nav>
       )}
     </>
-  )
-}
-
-function ProductCard({ product }) {
-  const { cart, config, setQuantity, money } = useShop()
-  const inCart = cart[product.id] ?? 0
-  const soldOut = product.stock === 0
-  return (
-    <li className={soldOut ? 'card sold-out' : 'card'}>
-      <Link to={`/product/${product.id}`}>
-        <span className="card-photo"><Photo product={product} /></span>
-        <span className="card-category">{product.category}</span>
-        <span className="card-name">{product.name}</span>
-        <span className="card-price">{money(product.price)}</span>
-        {!soldOut && product.price >= config.freeDeliveryAbove && <span className="card-delivery">Free delivery</span>}
-        <span className="card-stock"><Stock count={product.stock} /></span>
-      </Link>
-      {!soldOut && (
-        <button
-          className="button"
-          aria-label={`Add ${product.name} to cart`}
-          disabled={inCart >= Math.min(product.stock, MAX_QUANTITY)}
-          onClick={() => setQuantity(product.id, inCart + 1)}
-        >
-          Add to cart
-        </button>
-      )}
-      {inCart > 0 && <span className="in-cart" role="status">{inCart} in cart</span>}
-    </li>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../api.js'
+import { HeartButton } from '../ProductCard.jsx'
 import { MAX_QUANTITY, useShop } from '../shop.jsx'
 import { ErrorNote, Photo, Quantity, Stock, useTitle } from '../ui.jsx'
 
@@ -26,7 +27,7 @@ export default function ProductPage() {
 
   return (
     <article className="product">
-      <div className="stand"><Photo product={product} /></div>
+      <div className="stand"><Photo product={product} /><HeartButton product={product} /></div>
       <div className="product-info">
         <Link to={`/?category=${encodeURIComponent(product.category)}`}>{product.category}</Link>
         <h1>{product.name}</h1>

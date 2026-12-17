@@ -1,6 +1,6 @@
 # ---- Your shop's settings: edit these ----
 shop:
-  name: My Shop
+  name: Riyaz General stores
   currency: INR
   delivery-fee: 49
   free-delivery-above: 999

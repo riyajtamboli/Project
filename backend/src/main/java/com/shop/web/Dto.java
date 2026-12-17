@@ -74,15 +74,18 @@ final class Dto {
 
     record OrderRequest(@NotEmpty(message = "Your cart is empty") @Size(max = 100) List<@Valid @NotNull CartLine> items,
                         @NotNull @Valid Address address,
-                        @NotNull BigDecimal expectedTotal) {}
+                        @NotNull BigDecimal expectedTotal,
+                        @Size(max = 20) String couponCode) {}
 
     record StatusRequest(@NotNull OrderStatus status) {}
 
     record OrderView(Long id, Instant placedAt, OrderStatus status, String customerEmail, Address address,
-                     List<OrderItem> items, BigDecimal subtotal, BigDecimal deliveryFee, BigDecimal total) {
+                     List<OrderItem> items, BigDecimal subtotal, BigDecimal discount, String couponCode,
+                     BigDecimal deliveryFee, BigDecimal total) {
         static OrderView of(Order o) {
             return new OrderView(o.getId(), o.getPlacedAt(), o.getStatus(), o.getCustomer().getEmail(), o.getAddress(),
-                    List.copyOf(o.getItems()), o.getSubtotal(), o.getDeliveryFee(), o.getTotal());
+                    List.copyOf(o.getItems()), o.getSubtotal(), o.getDiscount(), o.getCouponCode(),
+                    o.getDeliveryFee(), o.getTotal());
         }
     }
 }

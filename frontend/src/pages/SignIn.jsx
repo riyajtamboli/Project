@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { api, writeSession } from '../api.js'
 import { useShop } from '../shop.jsx'
 import { ErrorNote, Field, useSubmit, useTitle } from '../ui.jsx'
 
 export default function SignIn({ register }) {
-  const { session } = useShop()
+  const { session, loggedOut } = useShop()
   const { state } = useLocation()
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const title = register ? 'Create account' : 'Sign in'
   useTitle(title)
+  useEffect(() => {
+    loggedOut.current = false
+  }, [loggedOut])
 
   const { busy, error, submit } = useSubmit(async () => {
     writeSession(await api(register ? '/auth/register' : '/auth/login', { method: 'POST', body: form }))

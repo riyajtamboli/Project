@@ -91,16 +91,20 @@ export function Status({ value }) {
   return <span className={`status ${value.toLowerCase()}`}>{STATUS[value]}</span>
 }
 
-export function Totals({ subtotal, deliveryFee, total }) {
+export function Totals({ subtotal, discount, couponCode, deliveryFee, total }) {
   const { money } = useShop()
   return (
     <dl className="totals">
       <div><dt>Items</dt><dd>{money(subtotal)}</dd></div>
+      {discount > 0 && <div><dt>Coupon{couponCode && ` ${couponCode}`}</dt><dd>−{money(discount)}</dd></div>}
       <div><dt>Delivery</dt><dd>{deliveryFee ? money(deliveryFee) : 'Free'}</dd></div>
       <div className="grand"><dt>Total</dt><dd>{money(total)}</dd></div>
     </dl>
   )
 }
+
+export const formatDay = (day) =>
+  new Date(`${day}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export const formatDate = (iso) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
