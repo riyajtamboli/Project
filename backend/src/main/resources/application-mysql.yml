@@ -1,0 +1,6 @@
+# Used when the app is started with SPRING_PROFILES_ACTIVE=mysql
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/shop?createDatabaseIfNotExist=true}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD}

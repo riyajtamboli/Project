@@ -1,0 +1,10 @@
+shop:
+  admin-email: admin@test.local
+  admin-password: admin-test-password
+  sample-products: false
+  data-dir: ./target/test-data
+  delivery-fee: 49
+  free-delivery-above: 999
+spring:
+  datasource:
+    url: jdbc:h2:mem:shop;DB_CLOSE_DELAY=-1

@@ -1,0 +1,32 @@
+# ---- Your shop's settings: edit these ----
+shop:
+  name: My Shop
+  currency: INR
+  delivery-fee: 49
+  free-delivery-above: 999
+  admin-email: admin@shop.local
+  # Leave empty to have a random password generated on first start
+  # (saved in backend/data/admin-password.txt).
+  admin-password: ${ADMIN_PASSWORD:}
+  sample-products: true
+  data-dir: ./data
+  # Leave empty to have a key generated and kept in the data folder.
+  jwt-secret: ${JWT_SECRET:}
+
+# ---- Technical settings ----
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    url: jdbc:h2:file:${shop.data-dir}/shop
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB

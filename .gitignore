@@ -1,0 +1,6 @@
+node_modules/
+dist/
+target/
+backend/data/
+backend/src/main/resources/static/
+*.log

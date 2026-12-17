@@ -1,0 +1,163 @@
+package com.shop;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shop.model.Product;
+import com.shop.repo.ProductRepository;
+import java.util.ArrayList;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class ShopFlowTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired ProductRepository products;
+
+    Long mug;
+
+    @BeforeEach
+    void product() {
+        mug = products.save(new Product("Mug", "A mug", "Kitchen", "300", 5, null)).getId();
+    }
+
+    @Test
+    void orderingTakesStockAndCancellingReturnsItOnce() throws Exception {
+        String alice = customer();
+        long id = order(alice, 2, "649").path("id").asLong(); // 2 x 300 + 49 delivery
+        assertThat(stock()).isEqualTo(3);
+
+        mvc.perform(auth(post("/api/orders/" + id + "/cancel"), alice)).andExpect(status().isOk());
+        assertThat(stock()).isEqualTo(5);
+        mvc.perform(auth(post("/api/orders/" + id + "/cancel"), alice)).andExpect(status().isConflict());
+        assertThat(stock()).isEqualTo(5);
+    }
+
+    @Test
+    void deliveryIsFreeAboveTheLimit() throws Exception {
+        assertThat(order(customer(), 4, "1200").path("deliveryFee").decimalValue()).isZero();
+    }
+
+    @Test
+    void refusesTooManyItemsAndWrongTotalsWithoutTakingStock() throws Exception {
+        String alice = customer();
+        mvc.perform(auth(post("/api/orders"), alice).content(orderBody(6, "1800"))).andExpect(status().isConflict());
+        mvc.perform(auth(post("/api/orders"), alice).content(orderBody(1, "1"))).andExpect(status().isConflict());
+        assertThat(stock()).isEqualTo(5);
+    }
+
+    @Test
+    void simultaneousBuyersCannotOversell() throws Exception {
+        String alice = customer();
+        Callable<Integer> buy = () -> mvc.perform(auth(post("/api/orders"), alice).content(orderBody(1, "349")))
+                .andReturn().getResponse().getStatus();
+        var pool = Executors.newFixedThreadPool(8);
+        var tasks = new ArrayList<Callable<Integer>>();
+        for (int i = 0; i < 12; i++) tasks.add(buy);
+        int placed = 0;
+        for (var result : pool.invokeAll(tasks)) if (result.get() == 201) placed++;
+        pool.shutdown();
+        assertThat(placed).isEqualTo(5);
+        assertThat(stock()).isZero();
+    }
+
+    @Test
+    void customersCannotSeeOthersOrdersOrTheAdminArea() throws Exception {
+        long id = order(customer(), 1, "349").path("id").asLong();
+        String bob = customer();
+        mvc.perform(auth(get("/api/orders/" + id), bob)).andExpect(status().isNotFound());
+        mvc.perform(auth(post("/api/orders/" + id + "/cancel"), bob)).andExpect(status().isNotFound());
+        mvc.perform(auth(get("/api/admin/orders"), bob)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/orders")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void adminMovesOrdersForwardOnly() throws Exception {
+        long id = order(customer(), 1, "349").path("id").asLong();
+        String admin = admin();
+        String url = "/api/admin/orders/" + id + "/status";
+        mvc.perform(auth(put(url), admin).content("{\"status\":\"DELIVERED\"}")).andExpect(status().isConflict());
+        mvc.perform(auth(put(url), admin).content("{\"status\":\"SHIPPED\"}")).andExpect(status().isOk());
+        mvc.perform(auth(put(url), admin).content("{\"status\":\"DELIVERED\"}")).andExpect(status().isOk());
+        mvc.perform(auth(put(url), admin).content("{\"status\":\"CANCELLED\"}")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void adminEditIsRefusedIfTheProductChangedMeanwhile() throws Exception {
+        String body = """
+                {"version":%d,"name":"Mug","description":"","category":"Kitchen","price":310,"stock":5,"active":true}"""
+                .formatted(products.findById(mug).orElseThrow().getVersion());
+        order(customer(), 1, "349");
+        mvc.perform(auth(put("/api/admin/products/" + mug), admin()).content(body)).andExpect(status().isConflict());
+        assertThat(stock()).isEqualTo(4);
+    }
+
+    @Test
+    void uploadsMustReallyBeImages() throws Exception {
+        var fake = new MockMultipartFile("file", "photo.png", "image/png", "<script>alert(1)</script>".getBytes());
+        mvc.perform(multipart("/api/admin/images").file(fake).header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isBadRequest());
+    }
+
+    // ---- helpers ----
+
+    private int stock() {
+        return products.findById(mug).orElseThrow().getStock();
+    }
+
+    private JsonNode order(String token, int quantity, String total) throws Exception {
+        return json.readTree(mvc.perform(auth(post("/api/orders"), token).content(orderBody(quantity, total)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+    }
+
+    private String orderBody(int quantity, String total) {
+        return """
+                {"items":[{"productId":%d,"quantity":%d}],"expectedTotal":%s,
+                 "address":{"fullName":"A","phone":"9876543210","line":"1 Road","city":"Pune","state":"MH","pincode":"411001"}}"""
+                .formatted(mug, quantity, total);
+    }
+
+    private String customer() throws Exception {
+        String email = UUID.randomUUID() + "@test.local";
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"A\",\"email\":\"" + email + "\",\"password\":\"password1\"}")).andExpect(status().isCreated());
+        return login(email, "password1");
+    }
+
+    private String admin() throws Exception {
+        return login("admin@test.local", "admin-test-password");
+    }
+
+    private String login(String email, String password) throws Exception {
+        String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return json.readTree(body).path("token").asText();
+    }
+
+    private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder request, String token) {
+        return request.header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON);
+    }
+}
