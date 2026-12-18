@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ActionIcon, Anchor, Badge, Button, Container, Group, Menu, NavLink, Paper, Text, TextInput, VisuallyHidden } from '@mantine/core'
+import { ActionIcon, Anchor, Badge, Button, Container, Group, Menu, NavLink, Paper, Text, TextInput } from '@mantine/core'
 import { IconChartBar, IconChevronDown, IconCoins, IconGift, IconMapPin, IconMapSearch, IconNotebook, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
 import AccountMenu, { ACCOUNT_LINKS, UnreadBadge } from './AccountMenu.jsx'
 import { useShop } from './shop.jsx'
@@ -65,7 +65,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">{t('Skip to content')}</a>
-      <Header nameHidden={isFront} />
+      <Header />
       <main id="main">
         {isFront && <SaleBanner />}
         {isFront && <ShopSign />}
@@ -194,12 +194,12 @@ function Sidebar({ label, links, className = '', menuOnSmallScreens = false }) {
   )
 }
 
-function Header({ nameHidden }) {
+function Header() {
   const { config, session, cartCount } = useShop()
   return (
     <header className="header">
       <Container size="xl" className="header-inner">
-        <Link className="brand" to="/"><img src="/icon.svg" alt="" />{nameHidden ? <VisuallyHidden>{config.name}</VisuallyHidden> : config.name}</Link>
+        <Link className="brand" to="/"><img src="/icon.svg" alt="" />{config.name}</Link>
         <SearchBox />
         <nav className="header-actions" aria-label={t('Account and cart')}>
           <LanguageSwitch />

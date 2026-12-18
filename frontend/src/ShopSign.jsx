@@ -1,4 +1,5 @@
 import '@fontsource/rakkas/latin-400.css'
+import { VisuallyHidden } from '@mantine/core'
 import { useShop } from './shop.jsx'
 import { t } from './i18n.js'
 import { glideTo } from './smoothScroll.js'
@@ -7,18 +8,14 @@ import './ShopSign.css'
 
 import { COUNTER_PHOTO, SHOP_ADDRESS, SHOP_HOURS, SHOP_PHONE, SHOP_PHONES, SHOPFRONT_PHOTO, telLink } from './shopDetails.js'
 
-/** The top of the front page: the shop's painted board, above its shutter. */
+/** The top of the front page: the shop's shutter, with what it sells. */
 export default function ShopSign() {
   const { config, money, session } = useShop()
   const isOwner = session?.role === 'ADMIN'
   return (
     <section className="sign">
-      <div className="sign-board">
-        <div className="sign-frame">
-          <h1>{config.name}</h1>
-          <p>{t('Daily needs and stationery, brought home')}</p>
-        </div>
-      </div>
+      {/* The name is already in the header; this keeps it as the page's main heading for screen readers and search. */}
+      <VisuallyHidden component="h1">{config.name}</VisuallyHidden>
       <div className="shutter">
         {/* The page's one moving thing. It pauses off screen and holds still for "reduce motion". */}
         <Waves rotation={90} spacing={24} lineWidth={5} lineColor="#86bab3" amplitude={5} scale={0.5} twist={0.3} speed={1.2} mouseRadius={200} mouseStrength={0.35} bounce={0.2} clickRipple={false} intro={false} dpr={1.5} />
