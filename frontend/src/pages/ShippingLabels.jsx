@@ -81,7 +81,7 @@ function Label({ order, from }) {
       <div className="label-items">
         <span className="label-kicker">{count} {count === 1 ? 'item' : 'items'} · {new Date(order.placedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
         <ul>
-          {order.items.slice(0, 6).map((i) => <li key={i.productId}>{i.quantity} × {i.productName}</li>)}
+          {order.items.slice(0, 6).map((i, n) => <li key={n}>{i.quantity} × {i.productName}</li>)}
           {order.items.length > 6 && <li>and {order.items.length - 6} more</li>}
         </ul>
       </div>

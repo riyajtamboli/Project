@@ -7,6 +7,7 @@ import GoogleButton from '../GoogleButton.jsx'
 import { api, writeSession } from '../api.js'
 import { useShop } from '../shop.jsx'
 import { ErrorNote, useSubmit, useTitle } from '../ui.jsx'
+import { t } from '../i18n.js'
 
 export default function SignIn({ register }) {
   const { session, loggedOut, config } = useShop()
@@ -17,7 +18,7 @@ export default function SignIn({ register }) {
   const byCode = config.otpLogin && way === 'code'
   const { state } = useLocation()
   const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const title = register ? 'Create account' : 'Sign in'
+  const title = t(register ? 'Create account' : 'Sign in')
   useTitle(title)
   useEffect(() => {
     loggedOut.current = false
@@ -42,8 +43,8 @@ export default function SignIn({ register }) {
     <Container size={440} px={0} py={{ sm: 'xl' }}>
       <Paper withBorder p={{ base: 'lg', sm: 'xl' }}>
         <Title order={1} size="h2">{title}</Title>
-        {state?.from === '/checkout' && <Text mt="xs" c="gray.7">You need an account to order, so you can follow your delivery.</Text>}
-        {facebookProblem && <Alert mt="md" color="red" variant="light"><Text size="sm" c="red.9">{facebookProblem}</Text></Alert>}
+        {state?.from === '/checkout' && <Text mt="xs" c="gray.7">{t('You need an account to order, so you can follow your delivery.')}</Text>}
+        {facebookProblem && <Alert mt="md" color="red" variant="light"><Text size="sm" c="red.9">{t(facebookProblem)}</Text></Alert>}
         {social && (
           <>
             <Stack mt="lg" gap="sm">
@@ -60,21 +61,21 @@ export default function SignIn({ register }) {
             value={way}
             onChange={setWay}
             data={register
-              ? [{ value: 'code', label: 'Mobile number' }, { value: 'password', label: 'Email and password' }]
-              : [{ value: 'password', label: 'Password' }, { value: 'code', label: 'Code by text' }]}
+              ? [{ value: 'code', label: t('Mobile number') }, { value: 'password', label: t('Email and password') }]
+              : [{ value: 'password', label: t('Password') }, { value: 'code', label: t('Code by text') }]}
           />
         )}
         {byCode ? <Stack mt="lg"><CodeSignIn signUp={register} /></Stack> : (
         <Stack component="form" mt="lg" onSubmit={submit}>
-          {register && <TextInput label="Name" autoComplete="name" maxLength={100} {...field('name')} />}
+          {register && <TextInput label={t('Name')} autoComplete="name" maxLength={100} {...field('name')} />}
           {register || !config.otpLogin
-            ? <TextInput label="Email" type="email" autoComplete="email" {...field('email')} />
-            : <TextInput label="Email or mobile number" autoComplete="username" {...field('email')} />}
+            ? <TextInput label={t('Email')} type="email" autoComplete="email" {...field('email')} />
+            : <TextInput label={t('Email or mobile number')} autoComplete="username" {...field('email')} />}
           <PasswordInput
-            label="Password"
+            label={t('Password')}
             {...field('password')}
             {...(register
-              ? { autoComplete: 'new-password', minLength: 8, maxLength: 72, description: 'At least 8 characters' }
+              ? { autoComplete: 'new-password', minLength: 8, maxLength: 72, description: t('At least 8 characters') }
               : { autoComplete: 'current-password' })}
           />
           <ErrorNote error={error} />
@@ -82,8 +83,8 @@ export default function SignIn({ register }) {
         </Stack>
         )}
         <Text mt="lg" ta="center">
-          {register ? 'Already have an account? ' : 'New here? '}
-          <Anchor component={Link} to={register ? '/sign-in' : '/register'} state={state} fw={600}>{register ? 'Sign in' : 'Create account'}</Anchor>
+          {t(register ? 'Already have an account?' : 'New here?')}{' '}
+          <Anchor component={Link} to={register ? '/sign-in' : '/register'} state={state} fw={600}>{t(register ? 'Sign in' : 'Create account')}</Anchor>
         </Text>
       </Paper>
     </Container>

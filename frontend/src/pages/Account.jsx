@@ -5,8 +5,10 @@ import { notifications } from '@mantine/notifications'
 import { api, useApi, writeSession } from '../api.js'
 import { useShop } from '../shop.jsx'
 import { ErrorNote, Loading, PageTitle, useSubmit, useTitle } from '../ui.jsx'
+import { t } from '../i18n.js'
+import { PushSwitch } from '../PushSwitch.jsx'
 
-const done = (message) => notifications.show({ message, closeButtonProps: { 'aria-label': 'Close' } })
+const done = (message) => notifications.show({ message, closeButtonProps: { 'aria-label': t('Close') } })
 
 export default function Account() {
   const { session } = useShop()
@@ -15,12 +17,13 @@ export default function Account() {
 
   return (
     <>
-      <PageTitle>My Profile</PageTitle>
+      <PageTitle>{t('My Profile')}</PageTitle>
       <Stack>
         <ErrorNote error={error} retry={reload} />
         {!profile && !error && <Loading what="profile" rows={1} height={220} />}
         {profile && <ProfileForm profile={profile} />}
-        {profile && <PasswordForm hasPassword={profile.hasPassword} signedUpWith={profile.google ? 'Google' : profile.facebook ? 'Facebook' : 'a code by text'} onSet={reload} />}
+        {profile && <PushSwitch />}
+        {profile && <PasswordForm hasPassword={profile.hasPassword} signedUpWith={profile.google ? 'Google' : profile.facebook ? 'Facebook' : t('a code by text')} onSet={reload} />}
         {profile && session.role !== 'ADMIN' && <DeleteAccount profile={profile} />}
       </Stack>
     </>
@@ -34,7 +37,7 @@ function ProfileForm({ profile }) {
     const saved = await api('/me/profile', { method: 'PUT', body: form })
     writeSession({ ...session, name: saved.name, email: saved.email })
     setForm({ name: saved.name, phone: saved.phone ?? '', email: saved.email ?? '', smsUpdates: saved.smsUpdates })
-    done('Profile saved')
+    done(t('Profile saved'))
   })
   const changed = form.name !== profile.name || form.phone !== (profile.phone ?? '') || form.email !== (profile.email ?? '')
     || form.smsUpdates !== profile.smsUpdates
@@ -50,41 +53,41 @@ function ProfileForm({ profile }) {
         </div>
       </Group>
       <Stack component="form" maw={400} onSubmit={submit}>
-        <TextInput label="Name" required maxLength={100} autoComplete="name" value={form.name} error={error?.fields?.name}
+        <TextInput label={t('Name')} required maxLength={100} autoComplete="name" value={form.name} error={error?.fields?.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <TextInput
-          label="Email"
+          label={t('Email')}
           type="email"
           autoComplete="email"
           maxLength={190}
-          description={profile.email ? 'You can sign in with this' : 'Optional. Add one to sign in with it too.'}
+          description={t(profile.email ? 'You can sign in with this' : 'Optional. Add one to sign in with it too.')}
           value={form.email}
           error={error?.fields?.email}
           onChange={(e) => setForm({ ...form, email: e.target.value.trim() })}
         />
         <TextInput
-          label="Mobile number"
+          label={t('Mobile number')}
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
           pattern="[6-9][0-9]{9}"
           title="10-digit mobile number"
-          description={config.otpLogin ? '10 digits, without +91. Lets you sign in with a code by text.' : 'Optional. 10 digits, without +91'}
+          description={t(config.otpLogin ? '10 digits, without +91. Lets you sign in with a code by text.' : 'Optional. 10 digits, without +91')}
           value={form.phone}
           error={error?.fields?.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value.trim() })}
         />
         {config.smsUpdates && (
           <Switch
-            label="Text me order updates"
-            description={validPhone ? 'When your order is placed, ships, arrives or is cancelled. You will still see them under Notifications.' : 'Add your mobile number first.'}
+            label={t('Text me order updates')}
+            description={t(validPhone ? 'When your order is placed, ships, arrives or is cancelled. You will still see them under Notifications.' : 'Add your mobile number first.')}
             disabled={!validPhone}
             checked={form.smsUpdates && validPhone}
             onChange={(e) => setForm({ ...form, smsUpdates: e.currentTarget.checked })}
           />
         )}
         <ErrorNote error={error?.fields && Object.keys(error.fields).length ? null : error} />
-        <Button type="submit" loading={busy} disabled={!changed} style={{ alignSelf: 'start' }}>Save profile</Button>
+        <Button type="submit" loading={busy} disabled={!changed} style={{ alignSelf: 'start' }}>{t('Save profile')}</Button>
       </Stack>
     </Paper>
   )
@@ -98,21 +101,21 @@ function PasswordForm({ hasPassword, signedUpWith, onSet }) {
   const { busy, error, submit } = useSubmit(async () => {
     await api('/auth/password', { method: 'PUT', body: hasPassword ? form : { newPassword: form.newPassword } })
     setForm(BLANK)
-    done(hasPassword ? 'Password changed' : 'Password set')
+    done(t(hasPassword ? 'Password changed' : 'Password set'))
     if (!hasPassword) onSet()
   })
   const field = (name, label, props) => (
-    <PasswordInput label={label} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} error={error?.fields?.[name]} required {...props} />
+    <PasswordInput label={t(label)} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} error={error?.fields?.[name]} required {...props} />
   )
   return (
     <Paper withBorder p="lg">
-      <Title order={2} size="h4" mb={hasPassword ? 'md' : 'xs'}>{hasPassword ? 'Change password' : 'Set a password'}</Title>
-      {!hasPassword && <Text c="gray.7" maw="38rem" mb="md">You signed up with {signedUpWith}. A password lets you sign in without it as well.</Text>}
+      <Title order={2} size="h4" mb={hasPassword ? 'md' : 'xs'}>{t(hasPassword ? 'Change password' : 'Set a password')}</Title>
+      {!hasPassword && <Text c="gray.7" maw="38rem" mb="md">{t('You signed up with {way}. A password lets you sign in without it as well.', { way: signedUpWith })}</Text>}
       <Stack component="form" maw={400} onSubmit={submit}>
         {hasPassword && field('currentPassword', 'Current password', { autoComplete: 'current-password' })}
-        {field('newPassword', 'New password', { autoComplete: 'new-password', minLength: 8, maxLength: 72, description: 'At least 8 characters' })}
+        {field('newPassword', 'New password', { autoComplete: 'new-password', minLength: 8, maxLength: 72, description: t('At least 8 characters') })}
         <ErrorNote error={error} />
-        <Button type="submit" loading={busy} style={{ alignSelf: 'start' }}>{hasPassword ? 'Change password' : 'Set password'}</Button>
+        <Button type="submit" loading={busy} style={{ alignSelf: 'start' }}>{t(hasPassword ? 'Change password' : 'Set password')}</Button>
       </Stack>
     </Paper>
   )
@@ -136,7 +139,7 @@ function DeleteAccount({ profile }) {
     setOpen(false)
     deleted.current = true
     navigate('/', { replace: true })
-    done('Your account is deleted')
+    done(t('Your account is deleted'))
   })
   useEffect(() => {
     if (!open) setPassword('')
@@ -144,26 +147,26 @@ function DeleteAccount({ profile }) {
 
   return (
     <Paper withBorder p="lg">
-      <Title order={2} size="h4" mb="xs">Delete account</Title>
+      <Title order={2} size="h4" mb="xs">{t('Delete account')}</Title>
       <Text c="gray.7" maw="38rem" mb="md">
-        This removes your name, email, mobile number, saved addresses, wishlist and notifications, and signs you out.
-        The shop keeps a record of your past orders, as it must for its accounts.
+        {t('This removes your name, email, mobile number, saved addresses, wishlist, points and notifications, and signs you out.')}{' '}
+        {t('The shop keeps a record of your past orders, as it must for its accounts.')}
       </Text>
-      <Button variant="outline" color="red.8" onClick={() => setOpen(true)}>Delete my account</Button>
-      <Modal opened={open} onClose={() => setOpen(false)} title={<Text component="span" fw={700} size="lg">Delete your account?</Text>} centered closeButtonProps={{ 'aria-label': 'Close' }}>
+      <Button variant="outline" color="red.8" onClick={() => setOpen(true)}>{t('Delete my account')}</Button>
+      <Modal opened={open} onClose={() => setOpen(false)} title={<Text component="span" fw={700} size="lg">{t('Delete your account?')}</Text>} centered closeButtonProps={{ 'aria-label': t('Close') }}>
         <Stack component="form" onSubmit={submit}>
           <Alert color="red" variant="light">
             <Text size="sm" c="red.9">
-              You can't undo this. {profile.hasPassword ? 'Enter your password to confirm.' : <>Type <strong>{profile.email ?? profile.phone}</strong> to confirm.</>}
+              {t("You can't undo this.")} {profile.hasPassword ? t('Enter your password to confirm.') : <>{t('Type this to confirm:')} <strong>{profile.email ?? profile.phone}</strong></>}
             </Text>
           </Alert>
           {profile.hasPassword
-            ? <PasswordInput label="Password" autoComplete="current-password" required data-autofocus value={password} onChange={(e) => setPassword(e.target.value)} />
-            : <TextInput label={profile.email ? 'Email' : 'Mobile number'} autoComplete="off" required data-autofocus value={password} onChange={(e) => setPassword(e.target.value)} />}
+            ? <PasswordInput label={t('Password')} autoComplete="current-password" required data-autofocus value={password} onChange={(e) => setPassword(e.target.value)} />
+            : <TextInput label={t(profile.email ? 'Email' : 'Mobile number')} autoComplete="off" required data-autofocus value={password} onChange={(e) => setPassword(e.target.value)} />}
           <ErrorNote error={error} />
           <Group justify="end">
-            <Button variant="default" onClick={() => setOpen(false)}>Go back</Button>
-            <Button type="submit" color="red.8" loading={busy}>Delete account</Button>
+            <Button variant="default" onClick={() => setOpen(false)}>{t('Go back')}</Button>
+            <Button type="submit" color="red.8" loading={busy}>{t('Delete account')}</Button>
           </Group>
         </Stack>
       </Modal>

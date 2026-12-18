@@ -36,10 +36,10 @@ class ProfileController {
 
     /** hasPassword is false for accounts made with Google or Facebook, which have none until the person sets one. */
     record Profile(String name, String email, String phone, boolean smsUpdates, boolean hasPassword, boolean google,
-                   boolean facebook) {
+                   boolean facebook, boolean whatsappUpdates) {
         static Profile of(User u) {
             return new Profile(u.getName(), u.getEmail(), u.getPhone(), u.isSmsUpdates(), u.hasPassword(),
-                    u.getGoogleId() != null, u.getFacebookId() != null);
+                    u.getGoogleId() != null, u.getFacebookId() != null, u.isWhatsappUpdates());
         }
     }
 
@@ -58,9 +58,19 @@ class ProfileController {
     private final WishlistRepository wishlist;
     private final NotificationRepository notifications;
     private final PasswordEncoder encoder;
+    private final com.shop.repo.ReviewRepository reviews;
+    private final com.shop.repo.StockAlertRepository stockAlerts;
+    private final com.shop.repo.PointsEntryRepository pointsHistory;
+    private final com.shop.repo.PushSubscriptionRepository push;
 
     ProfileController(UserRepository users, OrderRepository orders, SavedAddressRepository addresses,
-                      WishlistRepository wishlist, NotificationRepository notifications, PasswordEncoder encoder) {
+                      WishlistRepository wishlist, NotificationRepository notifications, PasswordEncoder encoder,
+                      com.shop.repo.ReviewRepository reviews, com.shop.repo.StockAlertRepository stockAlerts,
+                      com.shop.repo.PointsEntryRepository pointsHistory, com.shop.repo.PushSubscriptionRepository push) {
+        this.push = push;
+        this.pointsHistory = pointsHistory;
+        this.reviews = reviews;
+        this.stockAlerts = stockAlerts;
         this.users = users;
         this.orders = orders;
         this.addresses = addresses;
@@ -127,6 +137,11 @@ class ProfileController {
         addresses.deleteByUserId(user.getId());
         wishlist.deleteByUserId(user.getId());
         notifications.deleteByUserId(user.getId());
+        stockAlerts.deleteByUserId(user.getId());
+        pointsHistory.deleteByUserId(user.getId());
+        push.deleteByUserId(user.getId());
+        // Reviews stay, as other shoppers rely on them, but no longer carry the name.
+        reviews.findByUserId(user.getId()).forEach(com.shop.model.Review::forgetAuthor);
         user.anonymise();
     }
 

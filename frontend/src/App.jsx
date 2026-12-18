@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ActionIcon, Badge, Button, Container, Group, NavLink, Paper, Text, TextInput, VisuallyHidden } from '@mantine/core'
-import { IconChartBar, IconGift, IconMapPin, IconMapSearch, IconPackage, IconSearch, IconShoppingCart, IconTag, IconTicket, IconUser, IconWallet } from '@tabler/icons-react'
+import { ActionIcon, Anchor, Badge, Button, Container, Group, NavLink, Paper, Text, TextInput, VisuallyHidden } from '@mantine/core'
+import { IconChartBar, IconCoins, IconGift, IconMapPin, IconMapSearch, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
 import AccountMenu, { ACCOUNT_LINKS, UnreadBadge } from './AccountMenu.jsx'
 import { useShop } from './shop.jsx'
+import SearchBox from './SearchBox.jsx'
+import InstallApp from './InstallApp.jsx'
+import SaleBanner from './SaleBanner.jsx'
 import ShopSign, { FindTheShop, HowToOrder } from './ShopSign.jsx'
 import { jumpToTop, startSmoothScroll } from './smoothScroll.js'
 import { Empty, useTitle } from './ui.jsx'
@@ -28,13 +31,25 @@ import ShippingLabels from './pages/ShippingLabels.jsx'
 import AdminOrders from './pages/AdminOrders.jsx'
 import AdminProducts from './pages/AdminProducts.jsx'
 import AdminProductForm from './pages/AdminProductForm.jsx'
+import AdminBanner from './pages/AdminBanner.jsx'
+import Points from './pages/Points.jsx'
+import Policy, { usePolicies } from './pages/Policy.jsx'
+import LanguageSwitch from './LanguageSwitch.jsx'
+import { ChatButton } from './WhatsApp.jsx'
+import { t } from './i18n.js'
+import AdminBulkUpload from './pages/AdminBulkUpload.jsx'
+import AdminCustomers, { AdminCustomer } from './pages/AdminCustomers.jsx'
+import AdminPoints from './pages/AdminPoints.jsx'
 
 const ADMIN_LINKS = [
   ['/admin/dashboard', IconChartBar, 'Dashboard'],
   ['/admin', IconPackage, 'Orders'],
   ['/admin/products', IconTag, 'Products'],
   ['/admin/coupons', IconTicket, 'Coupons'],
+  ['/admin/customers', IconUsers, 'Customers'],
   ['/admin/delivery', IconMapPin, 'Delivery areas'],
+  ['/admin/banner', IconSpeakerphone, 'Home page banner'],
+  ['/admin/points', IconCoins, 'Loyalty points'],
 ]
 
 export default function App() {
@@ -47,9 +62,10 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#main">{t('Skip to content')}</a>
       <Header nameHidden={isFront} />
       <main id="main">
+        {isFront && <SaleBanner />}
         {isFront && <ShopSign />}
         <Container size="xl" py={{ base: 'lg', sm: 'xl' }}>
           <Routes>
@@ -59,16 +75,18 @@ export default function App() {
             <Route path="/sign-in" element={<SignIn key="in" />} />
             <Route path="/register" element={<SignIn key="new" register />} />
             <Route path="/signed-in" element={<FacebookReturn />} />
+            <Route path="/policies/:slug" element={<Policy />} />
 
             <Route element={<SignedIn />}>
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/orders/:id/invoice" element={<Invoice />} />
-              <Route element={<Sidebar label="Your account" links={ACCOUNT_LINKS} className="account-sidebar" />}>
+              <Route element={<Sidebar label={t('Your account')} links={ACCOUNT_LINKS} className="account-sidebar" />}>
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/orders/:id" element={<OrderPage />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/addresses" element={<Addresses />} />
                 <Route path="/coupons" element={<Coupons />} />
+                <Route path="/points" element={<Points />} />
                 <Route path="/notifications" element={<Notifications />} />
                 <Route path="/wishlist" element={<Wishlist />} />
                 <Route
@@ -77,7 +95,7 @@ export default function App() {
                 />
                 <Route
                   path="/gift-cards"
-                  element={<NotYet title="Gift Cards" icon={IconGift}>Gift cards aren't available yet.</NotYet>}
+                  element={<NotYet title={t('Gift Cards')} icon={IconGift}>{t("Gift cards aren't available yet.")}</NotYet>}
                 />
               </Route>
             </Route>
@@ -91,6 +109,11 @@ export default function App() {
                 <Route path="/admin/products/:id" element={<AdminProductForm />} />
                 <Route path="/admin/coupons" element={<AdminCoupons />} />
                 <Route path="/admin/delivery" element={<AdminDelivery />} />
+                <Route path="/admin/products/upload" element={<AdminBulkUpload />} />
+                <Route path="/admin/customers" element={<AdminCustomers />} />
+                <Route path="/admin/customers/:id" element={<AdminCustomer />} />
+                <Route path="/admin/banner" element={<AdminBanner />} />
+                <Route path="/admin/points" element={<AdminPoints />} />
               </Route>
             </Route>
             <Route path="*" element={<NotFound />} />
@@ -99,7 +122,8 @@ export default function App() {
         {isFront && <HowToOrder />}
         {isFront && <FindTheShop />}
       </main>
-      {!isFront && <Footer />}
+      <Footer />
+      {!pathname.startsWith('/admin') && <ChatButton />}
     </>
   )
 }
@@ -129,7 +153,7 @@ function Sidebar({ label, links, className = '' }) {
             key={to}
             component={Link}
             to={to}
-            label={text}
+            label={t(text)}
             leftSection={<Icon size={18} stroke={1.8} aria-hidden />}
             rightSection={to === '/notifications' && <UnreadBadge />}
             active={isCurrent(to)}
@@ -150,21 +174,22 @@ function Header({ nameHidden }) {
     <header className="header">
       <Container size="xl" className="header-inner">
         <Link className="brand" to="/"><img src="/icon.svg" alt="" />{nameHidden ? <VisuallyHidden>{config.name}</VisuallyHidden> : config.name}</Link>
-        <Search />
-        <nav className="header-actions" aria-label="Account and cart">
+        <SearchBox />
+        <nav className="header-actions" aria-label={t('Account and cart')}>
+          <LanguageSwitch />
           {session
             ? <AccountMenu />
-            : <Button component={Link} to="/sign-in" className="header-button" variant="subtle" leftSection={<IconUser size={22} aria-hidden />}>Sign in</Button>}
+            : <Button component={Link} to="/sign-in" className="header-button" variant="subtle" leftSection={<IconUser size={22} aria-hidden />}>{t('Sign in')}</Button>}
           <Button
             component={Link}
             to="/cart"
             className="header-button"
             variant="subtle"
-            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+            aria-label={t(cartCount === 1 ? 'Cart, {n} item' : 'Cart, {n} items', { n: cartCount })}
             leftSection={<IconShoppingCart size={22} aria-hidden />}
             rightSection={cartCount > 0 && <Badge color="label.6" c="black" size="md" px={7} className="number">{cartCount}</Badge>}
           >
-            <Text component="span" inherit visibleFrom="xs">Cart</Text>
+            <Text component="span" inherit visibleFrom="xs">{t('Cart')}</Text>
           </Button>
         </nav>
       </Container>
@@ -172,65 +197,48 @@ function Header({ nameHidden }) {
   )
 }
 
-function Search() {
-  const [params] = useSearchParams()
-  const navigate = useNavigate()
-  const current = params.get('q') ?? ''
-  const [text, setText] = useState(current)
-  useEffect(() => setText(current), [current])
-
-  return (
-    <form
-      className="search"
-      role="search"
-      onSubmit={(e) => {
-        e.preventDefault()
-        navigate(text.trim() ? `/?q=${encodeURIComponent(text.trim())}` : '/')
-      }}
-    >
-      <TextInput
-        type="search"
-        size="md"
-        aria-label="Search products"
-        placeholder="Search products"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rightSection={<ActionIcon type="submit" size={34} aria-label="Search"><IconSearch size={18} aria-hidden /></ActionIcon>}
-      />
-    </form>
-  )
-}
-
 function SavedCards() {
   const { config } = useShop()
   return (
-    <NotYet title="Saved Cards & Wallet" icon={IconWallet}>
+    <NotYet title={t('Saved Cards & Wallet')} icon={IconWallet}>
       {config.onlinePayment
-        ? 'Card and UPI details are kept by Razorpay, our payment provider, never by this shop. When you pay by card, Razorpay can remember it for you.'
-        : "We don't take online payments yet, so there are no cards to save. Every order is paid in cash on delivery."}
+        ? t('Card and UPI details are kept by Razorpay, our payment provider, never by this shop. When you pay by card, Razorpay can remember it for you.')
+        : t("We don't take online payments yet, so there are no cards to save. Every order is paid in cash on delivery.")}
     </NotYet>
   )
 }
 
 function Footer() {
   const { config, money } = useShop()
+  const policies = usePolicies()
   return (
     <footer className="footer">
       <Container size="xl" py="xl">
         <Group justify="space-between" gap="xs">
-          <Text fw={700}>{config.name}</Text>
-          <Text size="sm" c="gray.7">{config.onlinePayment ? 'Pay by UPI, card or cash on delivery' : 'Cash on delivery'}. Free delivery on orders of {money(config.freeDeliveryAbove)} or more.</Text>
+          <Group gap="md">
+            <Text fw={700}>{config.name}</Text>
+            <InstallApp />
+          </Group>
+          <Text size="sm" c="gray.7">
+            {t(config.onlinePayment ? 'Pay by UPI, card or cash on delivery.' : 'Cash on delivery.')}{' '}
+            {t('Free delivery on orders of {amount} or more.', { amount: money(config.freeDeliveryAbove) })}
+          </Text>
         </Group>
+        {policies.length > 0 && (
+          <Group component="nav" aria-label={t('Shop policies')} gap="lg" mt="md" className="footer-links">
+            {policies.map((p) => <Anchor key={p.slug} component={Link} to={`/policies/${p.slug}`} size="sm" c="gray.8">{t(p.title)}</Anchor>)}
+          </Group>
+        )}
       </Container>
     </footer>
   )
 }
 
 function NotFound() {
-  useTitle('Page not found')
+  useTitle(t('Page not found'))
   return (
-    <Empty icon={IconMapSearch} title="Page not found" titleOrder={1} action={<Button component={Link} to="/">See all products</Button>}>
-      This address doesn't lead anywhere in the shop.
+    <Empty icon={IconMapSearch} title={t('Page not found')} titleOrder={1} action={<Button component={Link} to="/">{t('See all products')}</Button>}>
+      {t("This address doesn't lead anywhere in the shop.")}
     </Empty>
   )
 }

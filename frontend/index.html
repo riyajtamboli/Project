@@ -5,9 +5,106 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b4d3a" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Riyaz Stores" />
     <title>Shop</title>
+    <style>
+      /* The opening shutter: the same shutter as the striped band under the shop sign (ShopSign.css),
+         drawn here so it shows before the site's code arrives. It rolls up behind the sign board. */
+      html.booting { overflow: hidden; }
+      .boot { position: fixed; inset: 0; z-index: 1000; cursor: progress; }
+      .boot-window { position: absolute; inset: 0; overflow: hidden; }
+      .boot-sheet, .boot-veil {
+        background: repeating-linear-gradient(to bottom, #86bab3 0 5px, #cfe9e4 5px 8px, #a9d3cd 8px 24px);
+      }
+      .boot-sheet {
+        position: absolute; inset: 0; box-sizing: border-box; border-bottom: 14px solid #5f958e;
+        animation: boot-rattle 1.8s ease-in-out infinite; will-change: transform;
+      }
+      /* A soft glint running down the metal while the shop loads. */
+      .boot-sheet::after {
+        content: ''; position: absolute; left: 0; right: 0; top: 0; height: 35%;
+        background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.22), transparent);
+        animation: boot-glint 2.6s linear infinite;
+      }
+      .boot-sign {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1;
+        display: grid; justify-items: center; gap: 0.6rem; padding: 1.1rem 1.5rem; max-width: min(22rem, 80vw);
+        background: #e3f2ef; border: 3px solid #0b4d3a; color: #0b4d3a; text-align: center;
+        font: 600 1.1rem/1.35 system-ui, sans-serif; transition: opacity 0.2s;
+      }
+      .boot-sign p { margin: 0; }
+      .boot-sign button {
+        font: inherit; font-size: 1rem; padding: 0.45rem 1.1rem; border: 0; background: #a82512; color: #fff; cursor: pointer;
+      }
+      .boot-grip { position: absolute; bottom: -12px; width: 46px; height: 8px; border-radius: 4px; background: #3f6f68; }
+      .boot-grip.left { left: 22%; }
+      .boot-grip.right { right: 22%; }
+      .boot-lock { position: absolute; left: 50%; bottom: -10px; width: 30px; height: 40px; margin-left: -15px; z-index: 1; }
+      .boot-shackle {
+        position: absolute; left: 6px; top: 0; width: 18px; height: 20px; box-sizing: border-box;
+        border: 4px solid #6b7471; border-bottom: 0; border-radius: 10px 10px 0 0; transition: transform 0.15s ease-out;
+      }
+      .boot-body { position: absolute; left: 0; bottom: 0; width: 30px; height: 24px; border-radius: 4px; background: #d9a514; box-shadow: inset 0 -4px 0 #a87d0c; }
+      .boot-body::after { content: ''; position: absolute; left: 13px; top: 7px; width: 4px; height: 8px; border-radius: 2px; background: #5a4306; }
+      .boot-veil { position: absolute; left: 0; right: 0; top: 0; height: var(--top); display: none; }
+      .boot-shade { position: absolute; left: 0; right: 0; top: var(--top); height: 18px; display: none; background: linear-gradient(rgb(6 44 33 / 0.4), transparent); }
+
+      /* Ready: the page is drawn underneath. The shutter now starts at the bottom of the sign board. */
+      .boot.ready { cursor: default; }
+      .boot.ready .boot-window { clip-path: inset(var(--top) 0 0 0); }
+      .boot.ready .boot-sheet, .boot.ready .boot-sheet::after { animation: none; }
+      .boot.ready .boot-sheet::after { opacity: 0; }
+      .boot.ready .boot-sign { opacity: 0; }
+      .boot.ready .boot-veil { display: block; animation: boot-out 0.3s ease forwards; }
+      .boot.ready .boot-shade { display: block; }
+      .boot.unlock .boot-shackle { transform: translateY(-7px); }
+      .boot.unlock .boot-lock { animation: boot-drop 0.35s 0.15s ease-in forwards; }
+      .boot.rise .boot-sheet { animation: boot-rise var(--rise, 1.1s) forwards; }
+      .boot.gone { opacity: 0; transition: opacity 0.22s ease; }
+
+      @keyframes boot-rattle {
+        0%, 70%, 100% { transform: translateY(0); }
+        77% { transform: translateY(-6px); }
+        85% { transform: translateY(0); }
+        91% { transform: translateY(-2px); }
+      }
+      @keyframes boot-glint { from { transform: translateY(-100%); } to { transform: translateY(300%); } }
+      @keyframes boot-out { to { opacity: 0; } }
+      @keyframes boot-drop { to { transform: translateY(70px) rotate(14deg); opacity: 0; } }
+      /* A small dip as the shutter is gripped, the lift, and a clank as it stops. */
+      @keyframes boot-rise {
+        0% { transform: translateY(0); animation-timing-function: ease-out; }
+        12% { transform: translateY(8px); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+        88% { transform: translateY(calc(var(--lift) - 6px)); animation-timing-function: ease-in-out; }
+        94% { transform: translateY(calc(var(--lift) + 3px)); }
+        100% { transform: translateY(var(--lift)); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-sheet, .boot-sheet::after { animation: none; }
+      }
+    </style>
+    <noscript><style>html.booting { overflow: auto; } .boot { display: none; }</style></noscript>
   </head>
   <body>
+    <div id="boot" class="boot" role="status">
+      <div class="boot-window">
+        <div class="boot-sheet">
+          <div class="boot-sign">
+            <img src="/icon.svg" alt="" width="52" height="52" />
+            <p id="boot-text">Opening the shop…</p>
+            <button id="boot-retry" type="button" hidden>Try again</button>
+          </div>
+          <span class="boot-grip left" aria-hidden="true"></span>
+          <span class="boot-grip right" aria-hidden="true"></span>
+          <span class="boot-lock" aria-hidden="true"><span class="boot-shackle"></span><span class="boot-body"></span></span>
+        </div>
+      </div>
+      <div class="boot-veil" aria-hidden="true"></div>
+      <div class="boot-shade" aria-hidden="true"></div>
+    </div>
+    <script src="/shutter.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

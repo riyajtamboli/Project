@@ -3,7 +3,7 @@ package com.shop.model;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/** A message to a customer about one of their orders. */
+/** A message to a customer about one of their orders, or about a product they asked to hear about. */
 @Entity
 @Table(name = "notifications", indexes = @Index(columnList = "userId"))
 public class Notification {
@@ -14,8 +14,9 @@ public class Notification {
     @Column(nullable = false)
     private Long userId;
 
-    @Column(nullable = false)
     private Long orderId;
+
+    private Long productId;
 
     @Column(nullable = false, length = 200)
     private String message;
@@ -36,7 +37,15 @@ public class Notification {
     }
 
     public Long getId() { return id; }
+    public static Notification aboutProduct(Long userId, Long productId, String message) {
+        Notification n = new Notification(userId, null, message);
+        n.productId = productId;
+        return n;
+    }
+
+    public Long getUserId() { return userId; }
     public Long getOrderId() { return orderId; }
+    public Long getProductId() { return productId; }
     public String getMessage() { return message; }
     public Instant getCreatedAt() { return createdAt; }
     public boolean isSeen() { return seen; }

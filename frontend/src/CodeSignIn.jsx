@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Anchor, Button, PinInput, Stack, Text, TextInput } from '@mantine/core'
 import { api, writeSession } from './api.js'
 import { ErrorNote, useSubmit } from './ui.jsx'
+import { t } from './i18n.js'
 
 const RESEND_AFTER = 30
 
@@ -41,7 +42,7 @@ export default function CodeSignIn({ signUp }) {
   })
 
   const nameField = (
-    <TextInput label="Your name" autoComplete="name" maxLength={100} required withAsterisk={false} size="md"
+    <TextInput label={t('Your name')} autoComplete="name" maxLength={100} required withAsterisk={false} size="md"
       value={name} onChange={(e) => setName(e.target.value)} data-autofocus={!signUp || undefined} />
   )
 
@@ -50,8 +51,8 @@ export default function CodeSignIn({ signUp }) {
       <Stack component="form" onSubmit={sending.submit}>
         {signUp && nameField}
         <TextInput
-          label="Mobile number"
-          description={signUp ? "We'll text you a code to confirm it" : undefined}
+          label={t('Mobile number')}
+          description={signUp ? t("We'll text you a code to confirm it") : undefined}
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
@@ -66,7 +67,7 @@ export default function CodeSignIn({ signUp }) {
           error={sending.error?.fields?.phone}
         />
         <ErrorNote error={sending.error} />
-        <Button type="submit" loading={sending.busy} fullWidth>Text me a code</Button>
+        <Button type="submit" loading={sending.busy} fullWidth>{t('Text me a code')}</Button>
       </Stack>
     )
   }
@@ -74,7 +75,7 @@ export default function CodeSignIn({ signUp }) {
   return (
     <Stack component="form" onSubmit={checking.submit}>
       <div>
-        <Text fw={600}>Enter the code</Text>
+        <Text fw={600}>{t('Enter the code')}</Text>
         <Text size="sm" c="gray.7">We sent a 6-digit code to {sentTo}. It works for 5 minutes.</Text>
       </div>
       <PinInput
@@ -85,21 +86,21 @@ export default function CodeSignIn({ signUp }) {
         value={code}
         onChange={setCode}
         onComplete={(value) => (!needName || name.trim()) && checking.submit(value)}
-        ariaLabel="Code, digit"
+        ariaLabel={t('Code, digit')}
         autoFocus
         error={checking.error && checking.error.status !== 404}
       />
       {needName && !signUp && nameField}
       <ErrorNote error={checking.error ?? sending.error} />
       <Button type="submit" loading={checking.busy} disabled={code.length < 6 || (needName && !name.trim())} fullWidth>
-        {needName ? 'Create account' : 'Sign in'}
+        {t(needName ? 'Create account' : 'Sign in')}
       </Button>
       <Text size="sm" ta="center">
         {wait > 0
-          ? `You can ask for a new code in ${wait} s`
-          : <Anchor component="button" type="button" onClick={() => sending.submit(sentTo)}>Send a new code</Anchor>}
+          ? t('You can ask for a new code in {n} s', { n: wait })
+          : <Anchor component="button" type="button" onClick={() => sending.submit(sentTo)}>{t('Send a new code')}</Anchor>}
         {' · '}
-        <Anchor component="button" type="button" onClick={() => setSentTo(null)}>Use another number</Anchor>
+        <Anchor component="button" type="button" onClick={() => setSentTo(null)}>{t('Use another number')}</Anchor>
       </Text>
     </Stack>
   )

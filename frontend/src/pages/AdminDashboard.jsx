@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Anchor, Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { IconAlertTriangle, IconArrowDownRight, IconArrowUpRight, IconCreditCard, IconPackage, IconRefresh, IconTruckDelivery } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowDownRight, IconDownload, IconArrowUpRight, IconCreditCard, IconPackage, IconRefresh, IconTruckDelivery } from '@tabler/icons-react'
 import { useApi } from '../api.js'
 import { useShop } from '../shop.jsx'
-import { ErrorNote, Loading, PageTitle, useTitle } from '../ui.jsx'
+import { ErrorNote, Loading, PageTitle, useSubmit, useTitle } from '../ui.jsx'
+import { downloadDashboard } from '../pdf.js'
 
 const RANGES = [
   { value: '7', label: '7 days' },
@@ -21,13 +22,23 @@ export default function AdminDashboard() {
   const [days, setDays] = useState('7')
   const { data, error, loading, reload } = useApi(`/admin/dashboard?days=${days}`)
   useTitle('Dashboard')
+  const { config } = useShop()
+  const download = useSubmit(() => downloadDashboard(data, config.name))
 
   return (
     <>
-      <PageTitle action={<Button variant="default" size="sm" leftSection={<IconRefresh size={18} aria-hidden />} loading={loading} onClick={reload}>Refresh</Button>}>
+      <PageTitle action={
+        <Group gap="xs">
+          <Button variant="default" size="sm" leftSection={<IconRefresh size={18} aria-hidden />} loading={loading} onClick={reload}>Refresh</Button>
+          <Button size="sm" leftSection={<IconDownload size={18} aria-hidden />} loading={download.busy} disabled={!data || loading} onClick={() => download.submit()}>
+            Download PDF
+          </Button>
+        </Group>
+      }>
         Dashboard
       </PageTitle>
       <ErrorNote error={error} retry={reload} />
+      <ErrorNote error={download.error} />
       {!data && !error && <Loading what="dashboard" height={300} />}
       {data && (
         <Stack gap="lg">

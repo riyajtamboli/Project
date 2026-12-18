@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Badge, Button, Paper, Stack, Table, TextInput, Title, VisuallyHidden } from '@mantine/core'
+import { Badge, Button, Checkbox, Paper, Stack, Table, TextInput, Title, VisuallyHidden } from '@mantine/core'
 import { IconTicket } from '@tabler/icons-react'
 import { api, useApi } from '../api.js'
 import { useShop } from '../shop.jsx'
 import { Empty, ErrorNote, formatDay, Loading, PageTitle, useSubmit, useTitle } from '../ui.jsx'
 
-const BLANK = { code: '', percentOff: '', minimumOrder: '0', lastDay: '' }
+const BLANK = { code: '', percentOff: '', minimumOrder: '0', lastDay: '', firstOrderOnly: false }
 
 export default function AdminCoupons() {
   const { data: coupons, error: loadError, reload } = useApi('/admin/coupons')
@@ -50,6 +50,12 @@ export default function AdminCoupons() {
             {field('percentOff', 'Percent off', { required: true, type: 'number', min: 1, max: 90 })}
             {field('minimumOrder', 'Minimum order', { required: true, type: 'number', min: 0, step: '0.01' })}
             {field('lastDay', 'Last day (optional)', { type: 'date' })}
+            <Checkbox
+              label="Only for a customer's first order"
+              description="A welcome offer: it works once per customer, on the first order they don't cancel."
+              checked={form.firstOrderOnly}
+              onChange={(e) => setForm({ ...form, firstOrderOnly: e.target.checked })}
+            />
             <ErrorNote error={error} />
             <Button type="submit" loading={busy}>Create coupon</Button>
           </Stack>
@@ -68,7 +74,7 @@ function CouponRow({ coupon: c, onChange }) {
   const isOn = c.active && c.usable
   return (
     <Table.Tr>
-      <Table.Td fw={650}>{c.code}</Table.Td>
+      <Table.Td fw={650}>{c.code}{c.firstOrderOnly && <Badge ml={6} size="sm" variant="light" color="label" c="label.9">First order</Badge>}</Table.Td>
       <Table.Td ta="right" className="number">{c.percentOff}%</Table.Td>
       <Table.Td ta="right" className="number">{money(c.minimumOrder)}</Table.Td>
       <Table.Td>{c.lastDay ? formatDay(c.lastDay) : 'No end'}</Table.Td>

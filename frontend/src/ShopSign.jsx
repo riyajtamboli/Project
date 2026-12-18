@@ -1,5 +1,6 @@
 import '@fontsource/rakkas/latin-400.css'
 import { useShop } from './shop.jsx'
+import { t } from './i18n.js'
 import { glideTo } from './smoothScroll.js'
 import Waves from './vendor/Waves.jsx'
 import './ShopSign.css'
@@ -15,7 +16,7 @@ export default function ShopSign() {
       <div className="sign-board">
         <div className="sign-frame">
           <h1>{config.name}</h1>
-          <p>Daily needs and stationery, brought home</p>
+          <p>{t('Daily needs and stationery, brought home')}</p>
         </div>
       </div>
       <div className="shutter">
@@ -23,7 +24,7 @@ export default function ShopSign() {
         <Waves rotation={90} spacing={24} lineWidth={5} lineColor="#86bab3" amplitude={5} scale={0.5} twist={0.3} speed={1.2} mouseRadius={200} mouseStrength={0.35} bounce={0.2} clickRipple={false} intro={false} dpr={1.5} />
         <div className={SHOPFRONT_PHOTO || isOwner ? 'shutter-content' : 'shutter-content no-photo'}>
           <div>
-            <p className="shutter-words">For the kitchen <span>and the classroom</span></p>
+            <p className="shutter-words">{t('For the kitchen')} <span>{t('and the classroom')}</span></p>
             <a
               className="shutter-button"
               href="#products"
@@ -32,12 +33,12 @@ export default function ShopSign() {
                 glideTo(document.getElementById('products'))
               }}
             >
-              See what's in stock
+              {t("See what's in stock")}
             </a>
-            <p className="shutter-note">{config.onlinePayment ? 'Pay by UPI, card or cash.' : 'Pay in cash when it arrives.'} Free delivery from {money(config.freeDeliveryAbove)}.</p>
+            <p className="shutter-note">{t(config.onlinePayment ? 'Pay by UPI, card or cash.' : 'Pay in cash when it arrives.')} {t('Free delivery from {amount}.', { amount: money(config.freeDeliveryAbove) })}</p>
           </div>
           {SHOPFRONT_PHOTO
-            ? <img className="shutter-photo" src={SHOPFRONT_PHOTO} alt={`The front of ${config.name}`} />
+            ? <img className="shutter-photo" src={SHOPFRONT_PHOTO} alt={t('The front of {name}', { name: config.name })} />
             : isOwner && <OwnerNote className="shutter-photo">Photo to add: your shopfront</OwnerNote>}
         </div>
       </div>
@@ -49,18 +50,20 @@ export default function ShopSign() {
 export function HowToOrder() {
   const { config, money } = useShop()
   const steps = [
-    ['Pick what you need', 'Add it to your cart from the shelves above, or search for it at the top of the page.'],
-    ['Sign in', `Create an account with your ${config.otpLogin ? 'mobile number or email' : 'email'}, so you can follow your order and see it later.`],
-    ['Tell us where', `Give your address. Delivery is ${money(config.deliveryFee)}, and free on orders of ${money(config.freeDeliveryAbove)} or more.`],
+    [t('Pick what you need'), t('Add it to your cart from the shelves above, or search for it at the top of the page.')],
+    [t('Sign in'), t(config.otpLogin
+      ? 'Create an account with your mobile number or email, so you can follow your order and see it later.'
+      : 'Create an account with your email, so you can follow your order and see it later.')],
+    [t('Tell us where'), t('Give your address. Delivery is {fee}, and free on orders of {free} or more.', { fee: money(config.deliveryFee), free: money(config.freeDeliveryAbove) })],
     config.onlinePayment
-      ? ['Pay your way', 'Pay now by UPI or card, or in cash at your door. Changed your mind? You can cancel until the order is shipped, and online payments are refunded.']
-      : ['Pay when it arrives', 'Pay in cash at your door. Changed your mind? You can cancel until the order is shipped.'],
+      ? [t('Pay your way'), t('Pay now by UPI or card, or in cash at your door. Changed your mind? You can cancel until the order is shipped, and online payments are refunded.')]
+      : [t('Pay when it arrives'), t('Pay in cash at your door. Changed your mind? You can cancel until the order is shipped.')],
   ]
   return (
     <section className="sign wall" aria-labelledby="how-to-order">
       <div className="wall-inner">
         <div className="wall-head">
-          <h2 id="how-to-order" className="wall-title">How to <span>order</span></h2>
+          <h2 id="how-to-order" className="wall-title">{t('How to')} <span>{t('order')}</span></h2>
           <a
             className="shutter-button"
             href="#products"
@@ -69,7 +72,7 @@ export function HowToOrder() {
               glideTo(document.getElementById('products'))
             }}
           >
-            Back to the shelves
+            {t('Back to the shelves')}
           </a>
         </div>
         <ol className="wall-steps">
@@ -102,15 +105,15 @@ export function FindTheShop() {
     <section className="sign find" aria-labelledby="find-the-shop">
       <div className="find-inner">
         <div>
-          <h2 id="find-the-shop" className="find-title">Find the shop</h2>
+          <h2 id="find-the-shop" className="find-title">{t('Find the shop')}</h2>
           <dl>
-            {detail('Address', SHOP_ADDRESS, 'your address')}
-            {detail('Phone', SHOP_PHONE && <a href={`tel:${SHOP_PHONE.replace(/\s/g, '')}`}>{SHOP_PHONE}</a>, 'your phone number')}
-            {detail('Open', SHOP_HOURS, 'your opening hours')}
+            {detail(t('Address'), SHOP_ADDRESS, 'your address')}
+            {detail(t('Phone'), SHOP_PHONE && <a href={`tel:${SHOP_PHONE.replace(/\s/g, '')}`}>{SHOP_PHONE}</a>, 'your phone number')}
+            {detail(t('Open'), SHOP_HOURS, 'your opening hours')}
           </dl>
         </div>
         {COUNTER_PHOTO
-          ? <img className="find-photo" src={COUNTER_PHOTO} alt={`Inside ${config.name}`} />
+          ? <img className="find-photo" src={COUNTER_PHOTO} alt={t('Inside {name}', { name: config.name })} />
           : isOwner && <OwnerNote className="find-photo">Photo to add: your counter or shelves</OwnerNote>}
       </div>
     </section>

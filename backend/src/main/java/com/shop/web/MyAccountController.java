@@ -53,9 +53,9 @@ class MyAccountController {
         }
     }
 
-    record NotificationView(Long id, Long orderId, String message, Instant createdAt, boolean seen) {
+    record NotificationView(Long id, Long orderId, Long productId, String message, Instant createdAt, boolean seen) {
         static NotificationView of(Notification n) {
-            return new NotificationView(n.getId(), n.getOrderId(), n.getMessage(), n.getCreatedAt(), n.isSeen());
+            return new NotificationView(n.getId(), n.getOrderId(), n.getProductId(), n.getMessage(), n.getCreatedAt(), n.isSeen());
         }
     }
 

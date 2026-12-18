@@ -48,6 +48,13 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     long countByStatus(OrderStatus status);
 
+    /** Whether the customer has received this product, so may review it. */
+    @Query("""
+            select count(o) > 0 from Order o join o.items i
+            where o.customer.id = :customerId and o.status = com.shop.model.OrderStatus.DELIVERED and i.productId = :productId
+            """)
+    boolean hasReceived(Long customerId, Long productId);
+
     /** Locks the order while its status changes, so it cannot be cancelled twice at once. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")

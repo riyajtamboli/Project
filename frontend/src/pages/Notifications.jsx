@@ -5,6 +5,8 @@ import { IconBell } from '@tabler/icons-react'
 import { api, useApi } from '../api.js'
 import { useShop } from '../shop.jsx'
 import { Empty, ErrorNote, formatDate, Loading, PageTitle, useTitle } from '../ui.jsx'
+import { t } from '../i18n.js'
+import { PushSwitch } from '../PushSwitch.jsx'
 
 export default function Notifications() {
   const { reloadUnread } = useShop()
@@ -19,17 +21,18 @@ export default function Notifications() {
 
   return (
     <>
-      <PageTitle>Notifications</PageTitle>
+      <PageTitle>{t('Notifications')}</PageTitle>
+      <div className="push-switch"><PushSwitch /></div>
       <ErrorNote error={error} retry={reload} />
       {!list && !error && <Loading what="notifications" height={56} />}
-      {list?.length === 0 && <Empty icon={IconBell} title="Nothing yet">Updates about your orders appear here.</Empty>}
+      {list?.length === 0 && <Empty icon={IconBell} title={t('Nothing yet')}>{t('Updates about your orders appear here.')}</Empty>}
       {list?.length > 0 && (
         <Paper withBorder component="ul" className="plain rows">
           {list.map((n) => (
             <Group component="li" key={n.id} px="lg" py="md" justify="space-between" gap="xs">
               <Group gap="sm">
-                <Anchor component={Link} to={`/orders/${n.orderId}`} fw={n.seen ? 400 : 650}>{n.message}</Anchor>
-                {!n.seen && <Badge size="md" color="label.6" c="black">New</Badge>}
+                <Anchor component={Link} to={n.orderId ? `/orders/${n.orderId}` : `/product/${n.productId}`} fw={n.seen ? 400 : 650}>{n.message}</Anchor>
+                {!n.seen && <Badge size="md" color="label.6" c="black">{t('New')}</Badge>}
               </Group>
               <Text size="sm" c="gray.7">{formatDate(n.createdAt)}</Text>
             </Group>

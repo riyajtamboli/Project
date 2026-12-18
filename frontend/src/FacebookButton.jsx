@@ -1,5 +1,6 @@
 import { Button } from '@mantine/core'
 import { IconBrandFacebookFilled } from '@tabler/icons-react'
+import { t } from './i18n.js'
 
 /** Goes to Facebook, which sends the person back signed in. `to` is the page to show afterwards. */
 export default function FacebookButton({ register, to }) {
@@ -14,7 +15,7 @@ export default function FacebookButton({ register, to }) {
       color="#1877F2"
       leftSection={<IconBrandFacebookFilled size={20} aria-hidden />}
     >
-      {register ? 'Sign up with Facebook' : 'Continue with Facebook'}
+      {t(register ? 'Sign up with Facebook' : 'Continue with Facebook')}
     </Button>
   )
 }

@@ -74,10 +74,10 @@ class DashboardController {
                 .map(e -> new Day(e.getKey(), e.getValue().size(), sum(e.getValue())))
                 .toList();
 
-        Map<Long, Seller> sellers = new LinkedHashMap<>();
+        Map<String, Seller> sellers = new LinkedHashMap<>(); // each choice, such as a size, counts on its own
         for (Order o : period) {
             for (OrderItem i : o.getItems()) {
-                sellers.merge(i.productId(), new Seller(i.productId(), i.productName(), i.quantity(), i.amount()),
+                sellers.merge(i.productId() + ":" + i.variantId(), new Seller(i.productId(), i.productName(), i.quantity(), i.amount()),
                         (a, b) -> new Seller(a.productId(), b.name(), a.quantity() + b.quantity(), a.sales().add(b.sales())));
             }
         }

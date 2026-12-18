@@ -39,7 +39,8 @@ final class Dto {
     /** otpLogin, googleClientId, facebookLogin and invoices say which optional features the owner has switched on. */
     record ShopConfig(String name, String currency, BigDecimal deliveryFee, BigDecimal freeDeliveryAbove,
                       boolean otpLogin, boolean smsUpdates, String googleClientId, boolean facebookLogin, boolean invoices,
-                      boolean onlinePayment, boolean pincodeCheck) {}
+                      boolean onlinePayment, boolean pincodeCheck, BannerController.Shown banner,
+                      String pushKey, boolean whatsappUpdates, boolean points) {}
 
     // ---- accounts ----
     record RegisterRequest(
@@ -60,12 +61,23 @@ final class Dto {
 
     // ---- products ----
     record ProductView(Long id, Long version, String name, String description, String category,
-                       BigDecimal price, int stock, String imageUrl, boolean active, String hsnCode, BigDecimal gstRate) {
+                       BigDecimal price, int stock, String imageUrl, boolean active, String hsnCode, BigDecimal gstRate,
+                       List<String> images, Double rating, int reviewCount, List<Product.Choice> variants) {
         static ProductView of(Product p) {
             return new ProductView(p.getId(), p.getVersion(), p.getName(), p.getDescription(), p.getCategory(),
-                    p.getPrice(), p.getStock(), p.getImageUrl(), p.isActive(), p.getHsnCode(), p.getGstRate());
+                    p.getPrice(), p.getStock(), p.getImageUrl(), p.isActive(), p.getHsnCode(), p.getGstRate(),
+                    List.copyOf(p.getImages()), p.getRating(), p.getReviewCount(),
+                    p.getVariants().stream().map(v -> new Product.Choice(v.getId(), v.getLabel(), v.getPrice(), v.getStock())).toList());
         }
     }
+
+    /** A choice of a product, such as "200 pages". id is empty for a new one. */
+    record VariantRequest(
+            Long id,
+            @NotBlank(message = "Name the choice, like 200 pages") @Size(max = 40, message = "Keep it to 40 characters") String label,
+            @NotNull(message = "Enter a price") @DecimalMin(value = "0.01", message = "Price must be above zero")
+            @Digits(integer = 10, fraction = 2, message = "Use at most 2 decimal places") BigDecimal price,
+            @NotNull(message = "Enter the stock") @Min(value = 0, message = "Stock can't be negative") Integer stock) {}
 
     record ProductRequest(
             Long version,
@@ -79,31 +91,64 @@ final class Dto {
             boolean active,
             @Pattern(regexp = "^$|^\\d{4}(\\d{2}){0,2}$", message = "Use 4, 6 or 8 digits") String hsnCode,
             @DecimalMin(value = "0", message = "The rate can't be negative") @DecimalMax(value = "40", message = "Use 40 or less")
+            @Digits(integer = 2, fraction = 2, message = "Use at most 2 decimal places") BigDecimal gstRate,
+            @Size(max = 8, message = "Add at most 8 more photos")
+            List<@NotBlank @Size(max = 500) @Pattern(regexp = "^/(?!/).*|^https://.*", message = "Use an https:// link") String> images,
+            @Size(max = 20, message = "Add at most 20 choices") List<@Valid @NotNull VariantRequest> variants) {}
+
+    /** One row of a product spreadsheet. With an id it changes that product; without, it adds one. */
+    record BulkRow(
+            Long id,
+            @NotBlank(message = "Enter a name") @Size(max = 150, message = "Keep the name to 150 characters") String name,
+            @Size(max = 2000, message = "Keep the description to 2000 characters") String description,
+            @NotBlank(message = "Enter a category") @Size(max = 60, message = "Keep the category to 60 characters") String category,
+            @NotNull(message = "Enter a price") @DecimalMin(value = "0.01", message = "Price must be above zero")
+            @Digits(integer = 10, fraction = 2, message = "Use at most 2 decimal places") BigDecimal price,
+            @NotNull(message = "Enter the stock") @Min(value = 0, message = "Stock can't be negative") Integer stock,
+            @Size(max = 500) @Pattern(regexp = "^$|^/(?!/).*|^https://.*", message = "Use an https:// link") String imageUrl,
+            Boolean active,
+            @Pattern(regexp = "^$|^\\d{4}(\\d{2}){0,2}$", message = "Use 4, 6 or 8 digits") String hsnCode,
+            @DecimalMin(value = "0", message = "The rate can't be negative") @DecimalMax(value = "40", message = "Use 40 or less")
             @Digits(integer = 2, fraction = 2, message = "Use at most 2 decimal places") BigDecimal gstRate) {}
 
+    record BulkRequest(@NotEmpty(message = "The file has no products") @Size(max = 1000, message = "Upload at most 1000 products at a time")
+                       List<@Valid @NotNull BulkRow> rows) {}
+
+    record BulkResult(int added, int changed) {}
+
     // ---- orders ----
-    record CartLine(@NotNull Long productId, @NotNull @Min(1) @Max(99) Integer quantity) {}
+    /** variantId is the choice, such as a size, for a product that has choices. */
+    record CartLine(@NotNull Long productId, Long variantId, @NotNull @Min(1) @Max(99) Integer quantity) {}
 
     record OrderRequest(@NotEmpty(message = "Your cart is empty") @Size(max = 100) List<@Valid @NotNull CartLine> items,
                         @NotNull @Valid Address address,
                         @NotNull BigDecimal expectedTotal,
                         @Size(max = 20) String couponCode,
-                        PaymentMethod paymentMethod) {}
+                        PaymentMethod paymentMethod,
+                        @Min(value = 0, message = "Points can't be negative") Integer points,
+                        Boolean whatsapp) {}
 
     record PaymentConfirm(@NotBlank String razorpayOrderId, @NotBlank String paymentId, @NotBlank String signature) {}
 
     record StatusRequest(@NotNull OrderStatus status) {}
 
+    record TrackingRequest(
+            @NotBlank(message = "Choose the courier") @Size(max = 60) String courier,
+            @Size(max = 40) @Pattern(regexp = "^[A-Za-z0-9-]*$", message = "Use only letters, numbers and dashes") String trackingNumber,
+            @Size(max = 300) @Pattern(regexp = "^(https://\\S+)?$", message = "Paste a link starting with https://") String trackingUrl) {}
+
     record OrderView(Long id, Instant placedAt, OrderStatus status, String customerEmail, Address address,
                      List<OrderItem> items, BigDecimal subtotal, BigDecimal discount, String couponCode,
                      BigDecimal deliveryFee, BigDecimal total, String invoiceNo, PaymentMethod paymentMethod,
-                     boolean paid, String refundStatus, Instant payBy, String paymentId, Instant paidAt, String paidWith) {
+                     boolean paid, String refundStatus, Instant payBy, String paymentId, Instant paidAt, String paidWith,
+                     String courier, String trackingNumber, String trackingUrl, int pointsUsed, Integer pointsEarned) {
         static OrderView of(Order o) {
             return new OrderView(o.getId(), o.getPlacedAt(), o.getStatus(), o.getCustomer().getEmail(), o.getAddress(),
                     List.copyOf(o.getItems()), o.getSubtotal(), o.getDiscount(), o.getCouponCode(),
                     o.getDeliveryFee(), o.getTotal(), o.getInvoiceNo(), o.getPaymentMethod(), o.isPaid(), o.getRefundStatus(),
                     o.getStatus() == OrderStatus.AWAITING_PAYMENT ? o.getPlacedAt().plus(PaymentService.PAY_WITHIN) : null,
-                    o.getPaymentId(), o.getPaidAt(), o.getPaidWith());
+                    o.getPaymentId(), o.getPaidAt(), o.getPaidWith(), o.getCourier(), o.getTrackingNumber(), o.getTrackingUrl(),
+                    o.getPointsUsed(), o.getPointsEarned());
         }
     }
 }

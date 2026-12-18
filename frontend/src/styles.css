@@ -148,3 +148,57 @@ main:has(.find) + .footer { margin-top: 0; }
   .labels-a4 .label { height: 140mm; }
   .labels-a4 .label:nth-child(4n) { break-after: page; }
 }
+
+/* Search suggestions under the header search box */
+.suggestions { min-width: min(420px, calc(100vw - 24px)); }
+.suggestion-photo { width: 40px; height: 40px; flex: none; border-radius: 6px; overflow: hidden; display: block; background: var(--mantine-color-gray-1); }
+.suggestion-photo .photo { width: 100%; height: 100%; }
+.suggestion-all { border-top: 1px solid var(--mantine-color-gray-2); margin-top: 4px; }
+.suggestion-photo .photo span { font-size: 1rem; }
+
+/* Product photo gallery */
+/* Fills the whole photo panel, so the magnified photo uses all of it; the padding moves onto the photo. */
+.gallery-main { position: absolute; inset: 0; display: block; overflow: hidden; cursor: zoom-in; border-radius: inherit; }
+.gallery-main img { box-sizing: border-box; width: 100%; height: 100%; padding: clamp(1.5rem, 5vw, 4rem); object-fit: contain; mix-blend-mode: multiply; transition: transform 80ms linear; }
+.gallery-hint { position: absolute; left: 12px; bottom: 12px; display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 99px; background: rgb(255 255 255 / 0.85); font-size: 12px; color: var(--mantine-color-gray-8); pointer-events: none; }
+.gallery-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+.gallery-thumb { flex: none; width: 64px; height: 64px; border-radius: 8px; border: 2px solid transparent; background: var(--mantine-color-brand-0); padding: 4px; }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.gallery-thumb[aria-current="true"] { border-color: var(--mantine-color-brand-7); }
+.gallery-thumb:focus-visible, .gallery-main:focus-visible { outline: 2px solid var(--mantine-color-brand-7); outline-offset: 2px; }
+.gallery-full-body { padding: 0; }
+.gallery-full { position: relative; height: calc(100dvh - 70px); }
+.gallery-full-photo { position: absolute; inset: 0; display: block; overflow: auto; cursor: zoom-in; }
+.gallery-full-photo img { width: 100%; height: 100%; object-fit: contain; }
+.gallery-full.zoomed .gallery-full-photo { cursor: zoom-out; }
+.gallery-full.zoomed .gallery-full-photo img { width: 200%; height: 200%; max-width: none; }
+.gallery-prev, .gallery-next { position: absolute; top: 50%; translate: 0 -50%; }
+.gallery-prev { left: 12px; }
+.gallery-next { right: 12px; }
+@media (hover: none) { .gallery-hint { display: none; } }
+
+/* Reviews */
+.review-bars { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; }
+.recent-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 210px); gap: 16px; overflow-x: auto; padding: 4px 2px 12px; list-style: none; margin: 0; }
+
+/* Festival or sale banner at the top of the home page */
+.sale-banner { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 12px max(16px, calc((100vw - 1320px) / 2)); }
+.sale-banner-words { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.sale-banner-words strong { font-size: 1.15rem; }
+@media (max-width: 600px) {
+  .sale-banner { position: relative; padding-right: 48px; }
+  .sale-banner-close { position: absolute; top: 10px; right: 8px; }
+}
+.home-install { display: flex; justify-content: center; padding: 24px 16px 32px; }
+.home-install:empty { display: none; }
+.choice-out .mantine-Chip-label { color: var(--mantine-color-gray-6); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* WhatsApp chat button, bottom right, above the page but below dialogs */
+.whatsapp-float { position: fixed; right: 20px; bottom: 20px; z-index: 150; background: #1f9d55 !important; color: #fff !important; box-shadow: 0 6px 18px rgb(0 0 0 / 0.25); }
+.whatsapp-float:hover { background: #17834a !important; }
+.policy section + section { margin-top: 4px; }
+.to-add-box { border-style: dashed; }
+
+/* App notifications switch and the offer after an order */
+.push-switch:not(:empty) { margin-bottom: var(--mantine-spacing-lg); }
+.push-offer { border-color: var(--mantine-color-label-6, #f2c94c); border-width: 2px; }

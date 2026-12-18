@@ -89,15 +89,15 @@ public class InvoiceService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Add the GST rate for " + i.productName()
                         + " in Products first, so this order's invoice can be made. Then mark it delivered again.");
             }
-            items.add(new OrderItem(i.productId(), i.productName(), i.unitPrice(), i.quantity(), hsn, rate));
+            items.add(new OrderItem(i.productId(), i.productName(), i.unitPrice(), i.quantity(), hsn, rate, i.variantId()));
         }
 
         var lines = new ArrayList<Line>();
-        BigDecimal discountLeft = order.getDiscount();
+        BigDecimal discountLeft = order.getPriceCut(); // the coupon and any loyalty points, shared out like one discount
         for (int n = 0; n < items.size(); n++) {
             OrderItem i = items.get(n);
             BigDecimal share = n == items.size() - 1 ? discountLeft
-                    : order.getDiscount().multiply(i.amount()).divide(order.getSubtotal(), 2, RoundingMode.HALF_UP);
+                    : order.getPriceCut().multiply(i.amount()).divide(order.getSubtotal(), 2, RoundingMode.HALF_UP);
             discountLeft = discountLeft.subtract(share);
             lines.add(line(i.productName(), i.hsnCode(), i.quantity(), i.unitPrice(), share, i.gstRate(), composition, interState));
         }
@@ -107,7 +107,7 @@ public class InvoiceService {
                     composition, interState));
         }
 
-        var totals = new Totals(order.getDiscount(), sum(lines, Line::taxableValue), sum(lines, Line::cgst),
+        var totals = new Totals(order.getPriceCut(), sum(lines, Line::taxableValue), sum(lines, Line::cgst),
                 sum(lines, Line::sgst), sum(lines, Line::igst), sum(lines, Line::amount));
         if (totals.total().compareTo(order.getTotal()) != 0) {
             throw new IllegalStateException("Invoice total " + totals.total() + " differs from order total " + order.getTotal());

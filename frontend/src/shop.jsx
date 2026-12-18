@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Container, Text, Title } from '@mantine/core'
 import { api, readSession, useApi, writeSession } from './api.js'
+import { forgetThisDevice } from './push.js'
 
 const CART_KEY = 'shop.cart'
 export const MAX_QUANTITY = 99
@@ -25,6 +26,18 @@ export function ShopProvider({ children }) {
   const wishlist = useApi(session ? '/me/wishlist' : null)
   const { reload: reloadWishlist, setData: setWishlist } = wishlist
   const { data: unread, reload: reloadUnread } = useApi(session ? '/me/notifications/unread' : null)
+
+  // The page is drawn, or the shop can't be reached: open the shutter from index.html either way.
+  const drawn = Boolean(config || error)
+  useEffect(() => {
+    if (!drawn) return
+    if (window.shopReady) window.shopReady()
+    else {
+      // shutter.js didn't load (offline, blocked): never leave the shop behind a closed shutter.
+      document.getElementById('boot')?.remove()
+      document.documentElement.classList.remove('booting')
+    }
+  }, [drawn])
 
   useEffect(() => {
     // "storage" fires when another browser tab changes the cart or signs out.
@@ -73,6 +86,7 @@ export function ShopProvider({ children }) {
       loggedOut,
       signOut() {
         loggedOut.current = true
+        forgetThisDevice()
         writeSession(null)
       },
       wishlist: (session && wishlist.data) || [],
@@ -83,8 +97,9 @@ export function ShopProvider({ children }) {
         api(`/me/wishlist/${id}`, { method: wished ? 'PUT' : 'DELETE' }).then((list) => setWishlist(() => list), reloadWishlist),
       unread: unread ?? 0,
       reloadUnread,
+      reloadConfig: reload,
     }
-  }, [config, session, cart, wishlist.data, wishlist.error, reloadWishlist, setWishlist, unread, reloadUnread])
+  }, [reload, config, session, cart, wishlist.data, wishlist.error, reloadWishlist, setWishlist, unread, reloadUnread])
 
   if (error) {
     return (
@@ -99,22 +114,44 @@ export function ShopProvider({ children }) {
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>
 }
 
-/** Matches the cart with current prices and stock from the server. */
+/** The cart's key for a product, or for one of its choices: "12" or "12:5". */
+export const cartKey = (product, variant) => (variant ? `${product.id}:${variant.id}` : String(product.id))
+
+/** Matches the cart with current prices and stock from the server. A line is a product, or one choice of it. */
 export function useCartDetails() {
   const { cart, config } = useShop()
-  const ids = Object.keys(cart)
+  const keys = Object.keys(cart)
+  const ids = [...new Set(keys.map((k) => k.split(':')[0]))]
   const { data, error, loading, reload } = useApi(ids.length ? `/products/by-ids?ids=${ids.join(',')}` : null)
 
   const products = new Map((data ?? []).map((p) => [String(p.id), p]))
-  const lines = ids.filter((id) => products.has(id)).map((id) => ({ product: products.get(id), quantity: cart[id] }))
+  const lineOf = (key) => {
+    const [id, variantId] = key.split(':')
+    const product = products.get(id)
+    if (!product) return null
+    const choices = product.variants ?? []
+    // A product with choices is sold only by choice; a choice that was removed makes the line unavailable.
+    const variant = variantId ? choices.find((v) => String(v.id) === variantId) : null
+    if (choices.length ? !variant : variantId) return null
+    return {
+      key,
+      product,
+      variant,
+      name: variant ? `${product.name} (${variant.label})` : product.name,
+      price: variant ? variant.price : product.price,
+      stock: variant ? variant.stock : product.stock,
+      quantity: cart[key],
+    }
+  }
+  const lines = keys.map(lineOf).filter(Boolean)
   // Only trust "missing" once the answer for exactly these items has arrived.
-  const unavailable = loading || error ? [] : ids.filter((id) => !products.has(id))
-  const subtotal = round(lines.reduce((sum, l) => sum + l.product.price * l.quantity, 0))
+  const unavailable = loading || error ? [] : keys.filter((k) => !lines.some((l) => l.key === k))
+  const subtotal = round(lines.reduce((sum, l) => sum + l.price * l.quantity, 0))
   const deliveryFee = subtotal >= config.freeDeliveryAbove ? 0 : config.deliveryFee
 
   return {
-    empty: ids.length === 0,
-    ready: Boolean(data) || ids.length === 0,
+    empty: keys.length === 0,
+    ready: Boolean(data) || keys.length === 0,
     error,
     reload,
     lines,
@@ -122,8 +159,7 @@ export function useCartDetails() {
     subtotal,
     deliveryFee,
     total: round(subtotal + deliveryFee),
-    canCheckOut:
-      !loading && lines.length > 0 && unavailable.length === 0 && lines.every((l) => l.quantity <= l.product.stock),
+    canCheckOut: !loading && lines.length > 0 && unavailable.length === 0 && lines.every((l) => l.quantity <= l.stock),
   }
 }
 

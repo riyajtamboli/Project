@@ -22,7 +22,8 @@ public record ShopProperties(
         String googleClientId,
         @DefaultValue Facebook facebook,
         @DefaultValue Razorpay razorpay,
-        @DefaultValue Gst gst) {
+        @DefaultValue Gst gst,
+        @DefaultValue WhatsApp whatsapp) {
 
     public Path uploadDir() {
         return dataDir.resolve("uploads").toAbsolutePath().normalize();
@@ -62,6 +63,27 @@ public record ShopProperties(
 
         public boolean webhook() {
             return !blank(webhookSecret);
+        }
+    }
+
+    /**
+     * Order updates on WhatsApp. none: off. log: print them in the server window instead, to try it out.
+     * meta: send them through Meta's WhatsApp Cloud API, which needs phoneNumberId, accessToken and an approved template.
+     */
+    public record WhatsApp(@DefaultValue("none") String mode, String phoneNumberId, String accessToken,
+                           @DefaultValue("order_update") String template, @DefaultValue("en") String language,
+                           @DefaultValue("v23.0") String apiVersion) {
+        public WhatsApp {
+            if (!mode.equals("none") && !mode.equals("log") && !mode.equals("meta")) {
+                throw new IllegalStateException("shop.whatsapp.mode must be none, log or meta, not " + mode);
+            }
+            if (mode.equals("meta") && (blank(phoneNumberId) || blank(accessToken) || blank(template))) {
+                throw new IllegalStateException("For shop.whatsapp.mode meta, fill in shop.whatsapp.phone-number-id, access-token and template");
+            }
+        }
+
+        public boolean on() {
+            return !mode.equals("none");
         }
     }
 

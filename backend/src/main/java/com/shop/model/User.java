@@ -47,6 +47,16 @@ public class User {
     @ColumnDefault("false") // so existing accounts get a value when the column is added
     private boolean smsUpdates;
 
+    /** Ticks "Send updates on WhatsApp" at checkout, as the customer left it last time. */
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean whatsappUpdates;
+
+    /** Loyalty points to spend, 1 point = ₹1. Changed only through UserRepository, in one step. */
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private int points;
+
     /** Set when the customer deletes their account. Their orders stay, without their name or email. */
     private Instant deletedAt;
 
@@ -79,6 +89,9 @@ public class User {
     public String getFacebookId() { return facebookId; }
     public void setFacebookId(String facebookId) { this.facebookId = facebookId; }
     public boolean isSmsUpdates() { return smsUpdates; }
+    public boolean isWhatsappUpdates() { return whatsappUpdates; }
+    public void setWhatsappUpdates(boolean on) { this.whatsappUpdates = on; }
+    public int getPoints() { return points; }
     public void setSmsUpdates(boolean smsUpdates) { this.smsUpdates = smsUpdates; }
 
     /** False for accounts made by signing in with Google or Facebook, until the person sets a password. */
@@ -94,7 +107,9 @@ public class User {
         googleId = null;
         facebookId = null;
         smsUpdates = false;
+        whatsappUpdates = false;
         emailVerified = false;
+        points = 0;
         passwordHash = NO_PASSWORD;
         deletedAt = Instant.now();
     }

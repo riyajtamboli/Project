@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
  * Changes that the automatic table updates can't make to an existing database. Each runs once: it checks first.
  * - Email became optional, for people who sign up with their mobile number.
  * - Order status became plain text, so "waiting for payment" fits.
+ * - A notification can be about a product instead of an order.
  */
 @Component
 @Order(0)
@@ -38,12 +39,18 @@ class SchemaUpgrades implements ApplicationRunner {
             boolean mysql = meta.getDatabaseProductName().toLowerCase().contains("mysql");
             boolean upper = meta.storesUpperCaseIdentifiers();
             String users = upper ? "USERS" : "users", orders = upper ? "SHOP_ORDERS" : "shop_orders";
+            String notes = upper ? "NOTIFICATIONS" : "notifications";
 
             String db = c.getCatalog();
             if (column(meta, db, users, upper ? "EMAIL" : "email", rs -> rs.getInt("NULLABLE") == DatabaseMetaData.columnNoNulls)) {
                 log.info("Making email optional");
                 sql.execute(mysql ? "alter table users modify email varchar(190) null"
                         : "alter table users alter column email set null");
+            }
+            if (column(meta, db, notes, upper ? "ORDER_ID" : "order_id", rs -> rs.getInt("NULLABLE") == DatabaseMetaData.columnNoNulls)) {
+                log.info("Letting notifications be about products");
+                sql.execute(mysql ? "alter table notifications modify order_id bigint null"
+                        : "alter table notifications alter column order_id set null");
             }
             if (column(meta, db, orders, upper ? "STATUS" : "status", rs -> rs.getString("TYPE_NAME").toLowerCase().startsWith("enum"))) {
                 log.info("Making order status plain text");

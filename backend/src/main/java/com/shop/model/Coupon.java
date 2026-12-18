@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "coupons")
@@ -26,6 +27,11 @@ public class Coupon {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    /** Works only for someone who hasn't ordered before (orders they cancelled don't count). */
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean firstOrderOnly;
 
     protected Coupon() {}
 
@@ -52,4 +58,6 @@ public class Coupon {
     public LocalDate getLastDay() { return lastDay; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public boolean isFirstOrderOnly() { return firstOrderOnly; }
+    public void setFirstOrderOnly(boolean firstOrderOnly) { this.firstOrderOnly = firstOrderOnly; }
 }

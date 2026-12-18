@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Button, Group, Select, SimpleGrid, Skeleton, Text, Title } from '@mantine/core'
+import { Anchor, Button, Group, Select, SimpleGrid, Skeleton, Text, Title } from '@mantine/core'
 import { IconSearchOff } from '@tabler/icons-react'
 import { useApi } from '../api.js'
 import ProductCard from '../ProductCard.jsx'
+import { forgetViewed, recentlyViewed } from '../recent.js'
 import { Empty, ErrorNote, Pager, useTitle } from '../ui.jsx'
+import { t } from '../i18n.js'
 
 const SORTS = [
   { value: 'newest', label: 'Newest first' },
@@ -20,7 +23,8 @@ export default function Catalog() {
 
   const { data: categories } = useApi('/categories')
   const { data, error, loading, reload } = useApi(`/products?${new URLSearchParams({ q, category, sort, page })}`)
-  useTitle(q ? `Search: ${q}` : category)
+  useTitle(q ? t('Search: {q}', { q }) : category)
+  const sorts = SORTS.map((s) => ({ ...s, label: t(s.label) }))
 
   function change(values) {
     const next = new URLSearchParams(params)
@@ -35,18 +39,19 @@ export default function Catalog() {
   const isFront = !q && !category && page === 0
   return (
     <>
+      {isFront && <RecentlyViewed />}
       <Group justify="space-between" align="end" mb="md" id="products">
         <div>
-          <Title order={isFront ? 2 : 1} size="h2" className={isFront ? 'painted-title' : undefined}>{q ? `Results for “${q}”` : category || (isFront ? 'What’s in stock' : 'All products')}</Title>
-          {data && <Text c="gray.7" size="sm">{data.totalItems} {data.totalItems === 1 ? 'product' : 'products'}</Text>}
+          <Title order={isFront ? 2 : 1} size="h2" className={isFront ? 'painted-title' : undefined}>{q ? t('Results for “{q}”', { q }) : category || t(isFront ? 'What’s in stock' : 'All products')}</Title>
+          {data && <Text c="gray.7" size="sm">{t(data.totalItems === 1 ? '{n} product' : '{n} products', { n: data.totalItems })}</Text>}
         </div>
-        <Select aria-label="Sort by" data={SORTS} value={sort} onChange={(value) => change({ sort: value })} allowDeselect={false} w={190} />
+        <Select aria-label={t('Sort by')} data={sorts} value={sort} onChange={(value) => change({ sort: value })} allowDeselect={false} w={190} />
       </Group>
 
-      <div className="chips" role="group" aria-label="Category">
+      <div className="chips" role="group" aria-label={t('Category')}>
         {['', ...(categories ?? [])].map((c) => (
           <Button key={c} size="sm" radius="xl" variant={category === c ? 'filled' : 'default'} aria-pressed={category === c} onClick={() => change({ category: c })}>
-            {c || 'All'}
+            {c || t('All')}
           </Button>
         ))}
       </div>
@@ -54,15 +59,15 @@ export default function Catalog() {
       <div style={{ marginTop: 24 }}>
         <ErrorNote error={error} retry={reload} />
         {!data && loading && (
-          <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} role="status" aria-label="Loading products">
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} role="status" aria-label={t('Loading…')}>
             {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} height={380} radius="lg" />)}
           </SimpleGrid>
         )}
         {data?.items.length === 0 && (
           <Empty
             icon={IconSearchOff}
-            title={q || category ? 'No products match' : 'No products have been added yet'}
-            action={(q || category) && <Button component={Link} to="/">See all products</Button>}
+            title={t(q || category ? 'No products match' : 'No products have been added yet')}
+            action={(q || category) && <Button component={Link} to="/">{t('See all products')}</Button>}
           />
         )}
         {data?.items.length > 0 && (
@@ -80,5 +85,25 @@ export default function Catalog() {
         />
       </div>
     </>
+  )
+}
+
+/** What this device looked at lately, newest first. Products no longer sold drop out. */
+function RecentlyViewed() {
+  const [ids, setIds] = useState(recentlyViewed)
+  const { data } = useApi(ids.length ? `/products/by-ids?ids=${ids.join(',')}` : null)
+  if (!ids.length || !data?.length) return null
+  const byId = new Map(data.map((p) => [p.id, p]))
+  const products = ids.map((id) => byId.get(id)).filter(Boolean)
+  return (
+    <section aria-labelledby="recent-title" style={{ marginBottom: 40 }}>
+      <Group justify="space-between" align="end" mb="sm">
+        <Title order={2} size="h3" id="recent-title">{t('Recently viewed')}</Title>
+        <Anchor component="button" type="button" size="sm" c="gray.7" onClick={() => { forgetViewed(); setIds([]) }}>{t('Clear')}</Anchor>
+      </Group>
+      <ul className="recent-row">
+        {products.map((p) => <ProductCard key={p.id} product={p} />)}
+      </ul>
+    </section>
   )
 }

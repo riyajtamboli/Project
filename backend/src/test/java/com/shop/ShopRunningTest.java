@@ -3,6 +3,7 @@ package com.shop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -109,6 +110,47 @@ class ShopRunningTest {
         assertThat(labels.path("orders").findValuesAsText("id")).containsExactly(String.valueOf(second), String.valueOf(first));
         assertThat(labels.path("from").path("name").asText()).isNotBlank();
         mvc.perform(auth(get("/api/admin/orders/labels?ids=" + first), alice)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void suggestionsPutNamesThatStartWithTheWordsFirst() throws Exception {
+        String tag = "zq" + UUID.randomUUID().toString().substring(0, 6);
+        products.save(new Product("Blue " + tag + " notebook", "x", "Stationery", "50", 0, null));
+        products.save(new Product(tag + " pencil", "x", "Stationery", "10", 4, null));
+        JsonNode found = read(get("/api/products/suggest?q=" + tag.toUpperCase()), null);
+        assertThat(found.findValuesAsText("name")).containsExactly(tag + " pencil", "Blue " + tag + " notebook");
+        assertThat(found.get(1).path("inStock").asBoolean()).isFalse();
+        assertThat(read(get("/api/products/suggest?q=z"), null).size()).isZero();
+    }
+
+    @Test
+    void trackingIsSavedAndToldToTheCustomer() throws Exception {
+        String alice = customer();
+        long id = order(alice, 1, "149", "411001").path("id").asLong();
+        String admin = admin();
+        mvc.perform(auth(put("/api/admin/orders/" + id + "/tracking"), admin)
+                        .content("{\"courier\":\"Delhivery\",\"trackingNumber\":\"bad number!\",\"trackingUrl\":\"\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(auth(put("/api/admin/orders/" + id + "/tracking"), admin)
+                        .content("{\"courier\":\"Delhivery\",\"trackingNumber\":\"\",\"trackingUrl\":\"http://evil.example\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(auth(put("/api/admin/orders/" + id + "/tracking"), admin).content(
+                        "{\"courier\":\"Delhivery\",\"trackingNumber\":\"1234567890\",\"trackingUrl\":\"https://www.delhivery.com/track/package/1234567890\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(auth(put("/api/admin/orders/" + id + "/status"), admin).content("{\"status\":\"SHIPPED\"}")).andExpect(status().isOk());
+
+        JsonNode mine = read(get("/api/orders/" + id), alice);
+        assertThat(mine.path("courier").asText()).isEqualTo("Delhivery");
+        assertThat(mine.path("trackingNumber").asText()).isEqualTo("1234567890");
+        assertThat(mine.path("trackingUrl").asText()).endsWith("/1234567890");
+        assertThat(read(get("/api/me/notifications"), alice).toString()).contains("with Delhivery, tracking number 1234567890");
+        mvc.perform(auth(put("/api/admin/orders/" + id + "/tracking"), alice)
+                .content("{\"courier\":\"X\"}")).andExpect(status().isForbidden());
+
+        long cancelled = order(alice, 1, "149", "411001").path("id").asLong();
+        mvc.perform(auth(post("/api/orders/" + cancelled + "/cancel"), alice)).andExpect(status().isOk());
+        mvc.perform(auth(put("/api/admin/orders/" + cancelled + "/tracking"), admin).content("{\"courier\":\"DTDC\"}"))
+                .andExpect(status().isConflict());
     }
 
     private JsonNode check(String pincode) throws Exception {

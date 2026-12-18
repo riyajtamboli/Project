@@ -33,8 +33,11 @@ class CouponController {
 
     private final CouponRepository coupons;
 
-    CouponController(CouponRepository coupons) {
+    private final com.shop.repo.OrderRepository orders;
+
+    CouponController(CouponRepository coupons, com.shop.repo.OrderRepository orders) {
         this.coupons = coupons;
+        this.orders = orders;
     }
 
     record CouponRequest(
@@ -42,21 +45,29 @@ class CouponController {
             @NotNull(message = "Enter a percentage") @Min(value = 1, message = "Enter 1 to 90") @Max(value = 90, message = "Enter 1 to 90") Integer percentOff,
             @NotNull(message = "Enter an amount, or 0") @DecimalMin(value = "0", message = "Enter an amount, or 0")
             @Digits(integer = 10, fraction = 2, message = "Use at most 2 decimal places") BigDecimal minimumOrder,
-            @FutureOrPresent(message = "Choose today or a later day") LocalDate lastDay) {}
+            @FutureOrPresent(message = "Choose today or a later day") LocalDate lastDay,
+            boolean firstOrderOnly) {}
 
     record ActiveRequest(boolean active) {}
 
     record CouponView(Long id, String code, int percentOff, BigDecimal minimumOrder, LocalDate lastDay,
-                      boolean active, boolean usable) {
+                      boolean active, boolean usable, boolean firstOrderOnly) {
         static CouponView of(Coupon c) {
             return new CouponView(c.getId(), c.getCode(), c.getPercentOff(), c.getMinimumOrder(), c.getLastDay(),
-                    c.isActive(), c.isUsable());
+                    c.isActive(), c.isUsable(), c.isFirstOrderOnly());
         }
     }
 
     @GetMapping("/coupons")
-    List<CouponView> usable() {
-        return coupons.findAll(newestFirst()).stream().filter(Coupon::isUsable).map(CouponView::of).toList();
+    List<CouponView> usable(@org.springframework.security.core.annotation.AuthenticationPrincipal org.springframework.security.oauth2.jwt.Jwt token) {
+        // First-order coupons are hidden from customers who have already ordered.
+        boolean ordered = token != null && orders.existsByCustomerIdAndStatusIn(Long.valueOf(token.getSubject()), java.util.EnumSet.of(
+                com.shop.model.OrderStatus.AWAITING_PAYMENT, com.shop.model.OrderStatus.PLACED,
+                com.shop.model.OrderStatus.SHIPPED, com.shop.model.OrderStatus.DELIVERED));
+        return coupons.findAll(newestFirst()).stream()
+                .filter(Coupon::isUsable)
+                .filter(c -> !(ordered && c.isFirstOrderOnly()))
+                .map(CouponView::of).toList();
     }
 
     @GetMapping("/admin/coupons")
@@ -71,7 +82,9 @@ class CouponController {
         if (coupons.existsByCode(code)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The code " + code + " already exists. Choose another.");
         }
-        return CouponView.of(coupons.save(new Coupon(code, r.percentOff(), r.minimumOrder(), r.lastDay())));
+        Coupon coupon = new Coupon(code, r.percentOff(), r.minimumOrder(), r.lastDay());
+        coupon.setFirstOrderOnly(r.firstOrderOnly());
+        return CouponView.of(coupons.save(coupon));
     }
 
     @PutMapping("/admin/coupons/{id}/active")

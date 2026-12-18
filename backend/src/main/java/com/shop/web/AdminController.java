@@ -43,8 +43,11 @@ class AdminController {
     private final OrderRepository orders;
     private final OrderService orderService;
     private final ShopProperties shop;
+    private final com.shop.service.StockAlerts stockAlerts;
 
-    AdminController(ProductRepository products, OrderRepository orders, OrderService orderService, ShopProperties shop) {
+    AdminController(ProductRepository products, OrderRepository orders, OrderService orderService, ShopProperties shop,
+                    com.shop.service.StockAlerts stockAlerts) {
+        this.stockAlerts = stockAlerts;
         this.products = products;
         this.orders = orders;
         this.orderService = orderService;
@@ -77,6 +80,7 @@ class AdminController {
     }
 
     private ProductView save(Product p, ProductRequest r) {
+        boolean wasOut = p.getId() != null && (p.getStock() == 0 || !p.isActive());
         p.setName(r.name().trim());
         p.setDescription(r.description().trim());
         p.setCategory(r.category().trim());
@@ -86,7 +90,90 @@ class AdminController {
         p.setActive(r.active());
         p.setHsnCode(r.hsnCode() == null || r.hsnCode().isBlank() ? null : r.hsnCode());
         p.setGstRate(r.gstRate());
-        return ProductView.of(products.saveAndFlush(p));
+        p.setImages(r.images() == null ? List.of() : r.images().stream().map(String::trim).distinct().toList());
+        var choices = r.variants() == null ? List.<com.shop.web.Dto.VariantRequest>of() : r.variants();
+        var labels = new java.util.HashSet<String>();
+        for (var c : choices) {
+            if (!labels.add(c.label().strip().toLowerCase(java.util.Locale.ROOT))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Two choices are called " + c.label().strip() + ". Give each a different name.");
+            }
+        }
+        if (choices.size() == 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least two choices, or remove the one so the product is sold as it is.");
+        }
+        // With choices, the product's own price and stock are worked out from them.
+        p.setVariants(choices.stream().map(c -> new Product.Choice(c.id(), c.label().strip(), c.price(), c.stock())).toList());
+        Product saved = products.saveAndFlush(p);
+        if (wasOut && saved.getStock() > 0 && saved.isActive()) stockAlerts.restocked(saved.getId());
+        return ProductView.of(saved);
+    }
+
+    record StockChange(@jakarta.validation.constraints.Min(0) int seen,
+                       @jakarta.validation.constraints.Min(value = 0, message = "Stock can't be below 0")
+                       @jakarta.validation.constraints.Max(value = 100000, message = "Stock can be at most 100000") int stock) {}
+
+    /** Quick stock change from the product list. Refused if a sale changed it since the owner looked. */
+    @PutMapping("/products/{id}/stock")
+    @Transactional
+    public ProductView setStock(@PathVariable Long id, @Valid @RequestBody StockChange r) {
+        Product p = products.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found."));
+        if (p.hasVariants()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, p.getName() + " has choices. Change the stock of each choice on its page.");
+        }
+        if (products.setStock(id, r.seen(), r.stock()) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The stock of " + p.getName() + " changed to " + products.stockOf(id) + " while you were typing, perhaps from a sale. Check it and try again.");
+        }
+        products.flush();
+        Product saved = products.findById(id).orElseThrow();
+        if (r.seen() == 0 && r.stock() > 0 && saved.isActive()) stockAlerts.restocked(id);
+        return ProductView.of(saved);
+    }
+
+    /** Adds and changes many products at once, from a spreadsheet. All or nothing: one bad row stops the lot. */
+    @PostMapping("/products/bulk")
+    @Transactional
+    public com.shop.web.Dto.BulkResult bulk(@Valid @RequestBody com.shop.web.Dto.BulkRequest r) {
+        int added = 0, changed = 0;
+        var restocked = new java.util.ArrayList<Long>();
+        var seen = new java.util.HashSet<Long>();
+        for (int i = 0; i < r.rows().size(); i++) {
+            var row = r.rows().get(i);
+            Product p;
+            boolean wasOut = false;
+            if (row.id() != null) {
+                if (!seen.add(row.id())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Row " + (i + 2) + ": product ID " + row.id() + " is in the file twice.");
+                }
+                int line = i + 2; // row 1 is the headings
+                p = products.findById(row.id()).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Row " + line + ": there is no product with ID " + row.id() + ". Leave the ID empty to add it as new."));
+                wasOut = p.getStock() == 0 || !p.isActive();
+                if (p.hasVariants()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Row " + line + ": " + p.getName()
+                            + " has choices such as sizes, each with its own price and stock. Change it on its own page, and take it out of the file.");
+                }
+                changed++;
+            } else {
+                p = new Product();
+                added++;
+            }
+            p.setName(row.name().strip());
+            p.setDescription(row.description() == null ? "" : row.description().strip());
+            p.setCategory(row.category().strip());
+            p.setPrice(row.price());
+            p.setStock(row.stock());
+            p.setImageUrl(row.imageUrl() == null || row.imageUrl().isBlank() ? null : row.imageUrl().strip());
+            p.setActive(row.active() == null || row.active());
+            p.setHsnCode(row.hsnCode() == null || row.hsnCode().isBlank() ? null : row.hsnCode());
+            p.setGstRate(row.gstRate());
+            Product saved = products.save(p);
+            if (wasOut && saved.getStock() > 0 && saved.isActive()) restocked.add(saved.getId());
+        }
+        products.flush();
+        restocked.forEach(stockAlerts::restocked);
+        return new com.shop.web.Dto.BulkResult(added, changed);
     }
 
     @PostMapping("/images")
@@ -136,6 +223,23 @@ class AdminController {
         return new Labels(new Sender(shop.gst().on() && !shop.gst().legalName().isBlank() ? shop.gst().legalName() : shop.name(),
                         address == null || address.isBlank() ? null : address.trim()),
                 ids.stream().distinct().map(found::get).filter(java.util.Objects::nonNull).toList());
+    }
+
+    /** Who delivers it and how to track it. Can be set before shipping and corrected later. */
+    @PutMapping("/orders/{id}/tracking")
+    @Transactional
+    public OrderView tracking(@PathVariable Long id, @Valid @RequestBody com.shop.web.Dto.TrackingRequest r) {
+        var order = orders.findLocked(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found."));
+        if (!List.of(OrderStatus.PLACED, OrderStatus.SHIPPED, OrderStatus.DELIVERED).contains(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tracking can only be added to orders that are placed, shipped or delivered.");
+        }
+        order.setTracking(r.courier().trim(), blankToNull(r.trackingNumber()), blankToNull(r.trackingUrl()));
+        return OrderView.of(order);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     @PutMapping("/orders/{id}/status")

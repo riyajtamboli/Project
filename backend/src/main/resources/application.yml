@@ -65,6 +65,21 @@ shop:
     # regular, or composition (makes a "bill of supply" with no tax shown)
     scheme: regular
 
+  # Order updates on WhatsApp, for customers who tick "Send updates on WhatsApp" at checkout.
+  #   none: off.  log: print the messages in the server window instead of sending them, to try it out.
+  #   meta: really send them through Meta's WhatsApp Cloud API.
+  # For meta: in Meta's WhatsApp Manager, make a message template in the Utility category, named as below,
+  # in English, with this body (the three {{ }} are filled in for each message):
+  #   Hello {{1}}, your order #{{2}} at Riyaz General stores {{3}}. See it on our website any time.
+  # Once Meta approves it, set the phone number ID as WHATSAPP_PHONE_NUMBER_ID, and a permanent access token
+  # (from a system user) as the WHATSAPP_ACCESS_TOKEN environment variable, never in this file.
+  whatsapp:
+    mode: ${WHATSAPP_MODE:none}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    template: ${WHATSAPP_TEMPLATE:order_update}
+    language: en
+
 # ---- Technical settings ----
 server:
   port: ${PORT:8080}

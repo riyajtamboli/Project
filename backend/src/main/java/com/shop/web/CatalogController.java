@@ -6,6 +6,7 @@ import com.shop.service.SmsSender;
 import com.shop.web.Dto.PageOf;
 import com.shop.web.Dto.ProductView;
 import com.shop.web.Dto.ShopConfig;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.PageRequest;
@@ -29,8 +30,18 @@ class CatalogController {
     private final ShopProperties shop;
     private final SmsSender sms;
     private final com.shop.service.DeliveryAreas delivery;
+    private final com.shop.repo.SaleBannerRepository banners;
+    private final com.shop.service.WebPush push;
+    private final com.shop.service.WhatsApp whatsapp;
+    private final com.shop.repo.ShopSettingsRepository settings;
 
-    CatalogController(ProductRepository products, ShopProperties shop, SmsSender sms, com.shop.service.DeliveryAreas delivery) {
+    CatalogController(ProductRepository products, ShopProperties shop, SmsSender sms, com.shop.service.DeliveryAreas delivery,
+                      com.shop.repo.SaleBannerRepository banners, com.shop.service.WebPush push,
+                      com.shop.service.WhatsApp whatsapp, com.shop.repo.ShopSettingsRepository settings) {
+        this.settings = settings;
+        this.push = push;
+        this.whatsapp = whatsapp;
+        this.banners = banners;
         this.delivery = delivery;
         this.sms = sms;
         this.products = products;
@@ -41,7 +52,8 @@ class CatalogController {
     ShopConfig config() {
         return new ShopConfig(shop.name(), shop.currency(), shop.deliveryFee(), shop.freeDeliveryAbove(),
                 sms.on(), sms.orderUpdates(), shop.googleLogin() ? shop.googleClientId().trim() : null, shop.facebook().on(),
-                shop.gst().on(), shop.razorpay().on(), delivery.on());
+                shop.gst().on(), shop.razorpay().on(), delivery.on(), BannerController.shown(banners),
+                push.publicKey(), whatsapp.on(), settings.current().isPointsOn());
     }
 
     @GetMapping("/categories")
@@ -68,6 +80,25 @@ class CatalogController {
     List<ProductView> byIds(@RequestParam List<Long> ids) {
         if (ids.size() > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many items.");
         return products.findByIdInAndActiveTrue(ids).stream().map(ProductView::of).toList();
+    }
+
+    record Suggestion(Long id, String name, String category, BigDecimal price, String imageUrl, boolean inStock) {}
+
+    /** Product names for the search box as someone types: names that start with the words first, then the rest. */
+    @GetMapping("/products/suggest")
+    List<Suggestion> suggest(@RequestParam(defaultValue = "") String q) {
+        String text = q.trim().replaceAll("\\s+", " ");
+        if (text.length() < 2 || text.length() > 60) return List.of();
+        String lower = text.toLowerCase(Locale.ROOT);
+        return products.findTop30ByActiveTrueAndNameContainingIgnoreCase(text).stream()
+                .sorted(java.util.Comparator
+                        .comparing((com.shop.model.Product p) -> !p.getName().toLowerCase(Locale.ROOT).startsWith(lower))
+                        .thenComparing(p -> !(" " + p.getName().toLowerCase(Locale.ROOT)).contains(" " + lower))
+                        .thenComparing(p -> p.getStock() == 0)
+                        .thenComparing(com.shop.model.Product::getName))
+                .limit(6)
+                .map(p -> new Suggestion(p.getId(), p.getName(), p.getCategory(), p.getPrice(), p.getImageUrl(), p.getStock() > 0))
+                .toList();
     }
 
     @GetMapping("/products/{id}")

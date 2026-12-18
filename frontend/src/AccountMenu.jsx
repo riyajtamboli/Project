@@ -2,15 +2,17 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Badge, Button, Indicator, Menu, Text } from '@mantine/core'
 import {
-  IconBell, IconBuildingStore, IconChevronDown, IconGift, IconHeart, IconLogout, IconMapPin, IconPackage, IconTicket, IconUser, IconWallet,
+  IconBell, IconBuildingStore, IconChevronDown, IconCoins, IconGift, IconHeart, IconLogout, IconMapPin, IconPackage, IconTicket, IconUser, IconWallet,
 } from '@tabler/icons-react'
 import { useShop } from './shop.jsx'
+import { t } from './i18n.js'
 
 /** Also the sidebar on these pages. */
 export const ACCOUNT_LINKS = [
   ['/account', IconUser, 'My Profile'],
   ['/orders', IconPackage, 'Orders'],
   ['/coupons', IconTicket, 'Coupons'],
+  ['/points', IconCoins, 'My points'],
   ['/saved-cards', IconWallet, 'Saved Cards & Wallet'],
   ['/addresses', IconMapPin, 'Saved Addresses'],
   ['/wishlist', IconHeart, 'Wishlist'],
@@ -29,7 +31,7 @@ export default function AccountMenu() {
       <Menu.Target>
         <Button
           className="header-button"
-          aria-label={`Account, ${session.name}`}
+          aria-label={t('Account, {name}', { name: session.name })}
           variant="subtle"
           leftSection={<Indicator color="label.6" disabled={!unread}><IconUser size={22} aria-hidden /></Indicator>}
           rightSection={<IconChevronDown size={16} aria-hidden />}
@@ -40,17 +42,17 @@ export default function AccountMenu() {
       <Menu.Dropdown>
         {session.role === 'ADMIN' && (
           <>
-            <Menu.Item component={Link} to="/admin" fw={600} leftSection={<IconBuildingStore size={18} aria-hidden />}>Manage shop</Menu.Item>
+            <Menu.Item component={Link} to="/admin" fw={600} leftSection={<IconBuildingStore size={18} aria-hidden />}>{t('Manage shop')}</Menu.Item>
             <Menu.Divider />
           </>
         )}
         {ACCOUNT_LINKS.map(([to, Icon, label]) => (
           <Menu.Item key={to} component={Link} to={to} leftSection={<Icon size={18} aria-hidden />} rightSection={to === '/notifications' && <UnreadBadge />}>
-            {label}
+            {t(label)}
           </Menu.Item>
         ))}
         <Menu.Divider />
-        <Menu.Item onClick={signOut} leftSection={<IconLogout size={18} aria-hidden />}>Logout</Menu.Item>
+        <Menu.Item onClick={signOut} leftSection={<IconLogout size={18} aria-hidden />}>{t('Logout')}</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   )
@@ -58,5 +60,5 @@ export default function AccountMenu() {
 
 export function UnreadBadge() {
   const { unread } = useShop()
-  return unread > 0 && <Badge size="sm" color="label.6" c="black" aria-label={`${unread} new`}>{unread}</Badge>
+  return unread > 0 && <Badge size="sm" color="label.6" c="black" aria-label={t('{n} new', { n: unread })}>{unread}</Badge>
 }

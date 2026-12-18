@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -46,6 +47,16 @@ public class Order {
     @Column(length = 100)
     private String paidWith;
 
+    /** Who carries the parcel and how to follow it. All empty until the shop adds them; the number may be empty for its own delivery. */
+    @Column(length = 60)
+    private String courier;
+
+    @Column(length = 40)
+    private String trackingNumber;
+
+    @Column(length = 300)
+    private String trackingUrl;
+
     /** Set when the money is sent back, after a paid order is cancelled. refundStatus is Razorpay's word for it. */
     @Column(length = 40)
     private String refundId;
@@ -74,6 +85,17 @@ public class Order {
 
     @Column(length = 20)
     private String couponCode;
+
+    /** Loyalty points spent on this order, in rupees (1 point = ₹1). Null when none were used. */
+    private Integer pointsUsed;
+
+    /** The customer asked for this order's updates on WhatsApp, at the delivery address's mobile number. */
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean whatsappUpdates;
+
+    /** Points given for this order once it was delivered. Null until then. */
+    private Integer pointsEarned;
 
     /** Set when the order is delivered, if the shop has filled in its GST details. */
     @Column(length = 16, unique = true)
@@ -114,6 +136,16 @@ public class Order {
     public BigDecimal getDeliveryFee() { return deliveryFee; }
     public BigDecimal getDiscount() { return discount == null ? BigDecimal.ZERO : discount; }
     public String getCouponCode() { return couponCode; }
+    public int getPointsUsed() { return pointsUsed == null ? 0 : pointsUsed; }
+    public void usePoints(int points) { this.pointsUsed = points == 0 ? null : points; }
+    public Integer getPointsEarned() { return pointsEarned; }
+    public boolean isWhatsappUpdates() { return whatsappUpdates; }
+    public void setWhatsappUpdates(boolean on) { this.whatsappUpdates = on; }
+    public void setPointsEarned(int points) { this.pointsEarned = points; }
+    /** Everything taken off the price of the items: the coupon and the points. */
+    public BigDecimal getPriceCut() { return getDiscount().add(BigDecimal.valueOf(getPointsUsed())); }
+    /** What the items cost after the coupon and before points: the most points can pay for. */
+    public BigDecimal getItemsAfterCoupon() { return subtotal.subtract(getDiscount()); }
     public PaymentMethod getPaymentMethod() { return paymentMethod == null ? PaymentMethod.CASH : paymentMethod; }
     public String getRazorpayOrderId() { return razorpayOrderId; }
     public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
@@ -121,6 +153,15 @@ public class Order {
     public Instant getPaidAt() { return paidAt; }
     public boolean isPaid() { return paidAt != null; }
     public String getPaidWith() { return paidWith; }
+    public String getCourier() { return courier; }
+    public String getTrackingNumber() { return trackingNumber; }
+    public String getTrackingUrl() { return trackingUrl; }
+
+    public void setTracking(String courier, String trackingNumber, String trackingUrl) {
+        this.courier = courier;
+        this.trackingNumber = trackingNumber;
+        this.trackingUrl = trackingUrl;
+    }
     public void setPaidWith(String paidWith) { this.paidWith = paidWith == null || paidWith.length() <= 100 ? paidWith : paidWith.substring(0, 100); }
     public String getRefundId() { return refundId; }
     public String getRefundStatus() { return refundStatus; }
@@ -144,5 +185,5 @@ public class Order {
         this.invoice = json;
     }
 
-    public BigDecimal getTotal() { return subtotal.subtract(getDiscount()).add(deliveryFee); }
+    public BigDecimal getTotal() { return subtotal.subtract(getPriceCut()).add(deliveryFee); }
 }

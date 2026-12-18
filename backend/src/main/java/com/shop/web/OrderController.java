@@ -43,10 +43,11 @@ class OrderController {
     @Transactional
     @ResponseStatus(HttpStatus.CREATED)
     public OrderView place(@AuthenticationPrincipal Jwt token, @Valid @RequestBody OrderRequest r) {
-        var quantities = new LinkedHashMap<Long, Integer>();
-        r.items().forEach(i -> quantities.merge(i.productId(), i.quantity(), Integer::sum));
+        var quantities = new LinkedHashMap<OrderService.Line, Integer>();
+        r.items().forEach(i -> quantities.merge(new OrderService.Line(i.productId(), i.variantId()), i.quantity(), Integer::sum));
         return OrderView.of(service.place(userId(token), quantities, r.address(), r.expectedTotal(), r.couponCode(),
-                r.paymentMethod() == null ? PaymentMethod.CASH : r.paymentMethod()));
+                r.paymentMethod() == null ? PaymentMethod.CASH : r.paymentMethod(), r.points() == null ? 0 : r.points(),
+                Boolean.TRUE.equals(r.whatsapp())));
     }
 
     /** Opens Razorpay's payment window for an order waiting for payment. */
