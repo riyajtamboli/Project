@@ -47,6 +47,10 @@ public class Product {
     @Column(precision = 5, scale = 2)
     private BigDecimal gstRate;
 
+    /** The price printed on the pack (MRP). Empty when the owner hasn't given one; shown only when above the price. */
+    @Column(precision = 12, scale = 2)
+    private BigDecimal mrp;
+
     /** More photos after the main one (imageUrl), in the order shown. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
@@ -103,6 +107,8 @@ public class Product {
     public void setHsnCode(String hsnCode) { this.hsnCode = hsnCode; }
     public BigDecimal getGstRate() { return gstRate; }
     public void setGstRate(BigDecimal gstRate) { this.gstRate = gstRate; }
+    public BigDecimal getMrp() { return mrp; }
+    public void setMrp(BigDecimal mrp) { this.mrp = mrp; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public List<String> getImages() { return images; }

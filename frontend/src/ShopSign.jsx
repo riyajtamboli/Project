@@ -18,7 +18,7 @@ export default function ShopSign() {
       <VisuallyHidden component="h1">{config.name}</VisuallyHidden>
       <div className="shutter">
         {/* The page's one moving thing. It pauses off screen and holds still for "reduce motion". */}
-        <Waves rotation={90} spacing={24} lineWidth={5} lineColor="#86bab3" amplitude={5} scale={0.5} twist={0.3} speed={1.2} mouseRadius={200} mouseStrength={0.35} bounce={0.2} clickRipple={false} intro={false} dpr={1.5} />
+        <Waves rotation={90} spacing={24} lineWidth={5} lineColor="#b8cffd" amplitude={5} scale={0.5} twist={0.3} speed={1.2} mouseRadius={200} mouseStrength={0.35} bounce={0.2} clickRipple={false} intro={false} dpr={1.5} />
         <div className={SHOPFRONT_PHOTO || isOwner ? 'shutter-content' : 'shutter-content no-photo'}>
           <div>
             <p className="shutter-words">{t('Everything you need,')} <span>{t('all in one shop')}</span></p>

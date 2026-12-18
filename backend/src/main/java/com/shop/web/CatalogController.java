@@ -61,6 +61,13 @@ class CatalogController {
         return products.categories();
     }
 
+    @GetMapping("/categories/overview")
+    List<com.shop.web.Dto.CategoryView> categoryOverview() {
+        return products.categoryOverview().stream()
+                .map(row -> new com.shop.web.Dto.CategoryView((String) row[0], ((Number) row[1]).longValue(), (String) row[2]))
+                .toList();
+    }
+
     @GetMapping("/products")
     PageOf<ProductView> search(@RequestParam(defaultValue = "") String q,
                                @RequestParam(defaultValue = "") String category,

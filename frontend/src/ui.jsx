@@ -139,7 +139,7 @@ const STATUS = {
   AWAITING_PAYMENT: ['Waiting for payment', 'orange.1', 'orange.9'],
   PLACED: ['Order placed', 'label.1', 'label.9'],
   SHIPPED: ['Shipped', 'blue.1', 'blue.9'],
-  DELIVERED: ['Delivered', 'brand.1', 'brand.8'],
+  DELIVERED: ['Delivered', 'green.1', 'green.9'],
   CANCELLED: ['Cancelled', 'gray.2', 'gray.8'],
 }
 

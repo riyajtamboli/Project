@@ -443,6 +443,16 @@ export const HI = {
   "To {phone}, when it is placed, ships and arrives.": "{phone} पर, ऑर्डर होने, भेजे जाने और पहुँचने पर।",
   "Enter the mobile number in the address first.": "पहले पते में मोबाइल नंबर डालें।",
   "Loyalty points are paused for now. You keep your points, but none are earned or used until they are back.": "लॉयल्टी पॉइंट्स अभी बंद हैं। आपके पॉइंट्स सुरक्षित हैं, पर दोबारा चालू होने तक न नए मिलेंगे, न इस्तेमाल होंगे।",
+  'Categories': 'श्रेणियाँ',
+  'All categories': 'सभी श्रेणियाँ',
+  'Home': 'होम',
+  'Account': 'खाता',
+  'Main': 'मुख्य',
+  'off': 'छूट',
+  'See all': 'सब देखें',
+  'See all {n} products': 'सभी {n} उत्पाद देखें',
+  'Buy now': 'अभी खरीदें',
+  'MRP': 'एमआरपी',
 }
 
 export const MR = {
@@ -886,4 +896,14 @@ export const MR = {
   "To {phone}, when it is placed, ships and arrives.": "{phone} वर, ऑर्डर झाल्यावर, पाठवल्यावर आणि पोहोचल्यावर.",
   "Enter the mobile number in the address first.": "आधी पत्त्यात मोबाइल नंबर टाका.",
   "Loyalty points are paused for now. You keep your points, but none are earned or used until they are back.": "लॉयल्टी पॉइंट्स सध्या बंद आहेत. तुमचे पॉइंट्स सुरक्षित आहेत, पण पुन्हा सुरू होईपर्यंत नवे मिळणार नाहीत आणि वापरता येणार नाहीत.",
+  'Categories': 'श्रेणी',
+  'All categories': 'सर्व श्रेणी',
+  'Home': 'होम',
+  'Account': 'खाते',
+  'Main': 'मुख्य',
+  'off': 'सूट',
+  'See all': 'सर्व पहा',
+  'See all {n} products': 'सर्व {n} उत्पादने पहा',
+  'Buy now': 'आता खरेदी करा',
+  'MRP': 'एमआरपी',
 }

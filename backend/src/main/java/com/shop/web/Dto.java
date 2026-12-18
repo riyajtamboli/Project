@@ -62,14 +62,18 @@ final class Dto {
     // ---- products ----
     record ProductView(Long id, Long version, String name, String description, String category,
                        BigDecimal price, int stock, String imageUrl, boolean active, String hsnCode, BigDecimal gstRate,
-                       List<String> images, Double rating, int reviewCount, List<Product.Choice> variants) {
+                       List<String> images, Double rating, int reviewCount, List<Product.Choice> variants, BigDecimal mrp) {
         static ProductView of(Product p) {
             return new ProductView(p.getId(), p.getVersion(), p.getName(), p.getDescription(), p.getCategory(),
                     p.getPrice(), p.getStock(), p.getImageUrl(), p.isActive(), p.getHsnCode(), p.getGstRate(),
                     List.copyOf(p.getImages()), p.getRating(), p.getReviewCount(),
-                    p.getVariants().stream().map(v -> new Product.Choice(v.getId(), v.getLabel(), v.getPrice(), v.getStock())).toList());
+                    p.getVariants().stream().map(v -> new Product.Choice(v.getId(), v.getLabel(), v.getPrice(), v.getStock())).toList(),
+                    p.getMrp());
         }
     }
+
+    /** A category for the categories page: how many products are in it, and one of their photos. */
+    record CategoryView(String name, long products, String photo) {}
 
     /** A choice of a product, such as "200 pages". id is empty for a new one. */
     record VariantRequest(
@@ -94,7 +98,9 @@ final class Dto {
             @Digits(integer = 2, fraction = 2, message = "Use at most 2 decimal places") BigDecimal gstRate,
             @Size(max = 8, message = "Add at most 8 more photos")
             List<@NotBlank @Size(max = 500) @Pattern(regexp = "^/(?!/).*|^https://.*", message = "Use an https:// link") String> images,
-            @Size(max = 20, message = "Add at most 20 choices") List<@Valid @NotNull VariantRequest> variants) {}
+            @Size(max = 20, message = "Add at most 20 choices") List<@Valid @NotNull VariantRequest> variants,
+            @DecimalMin(value = "0.01", message = "MRP must be above zero")
+            @Digits(integer = 10, fraction = 2, message = "Use at most 2 decimal places") BigDecimal mrp) {}
 
     /** One row of a product spreadsheet. With an id it changes that product; without, it adds one. */
     record BulkRow(

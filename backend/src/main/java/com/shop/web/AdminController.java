@@ -103,6 +103,14 @@ class AdminController {
         if (choices.size() == 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least two choices, or remove the one so the product is sold as it is.");
         }
+        // An MRP is one printed price, so it only fits a product sold as it is, and must be above our price.
+        if (r.mrp() != null && !choices.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A product with choices has no single MRP. Leave the MRP empty.");
+        }
+        if (r.mrp() != null && r.mrp().compareTo(r.price()) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The MRP must be more than the price, or leave it empty.");
+        }
+        p.setMrp(r.mrp());
         // With choices, the product's own price and stock are worked out from them.
         p.setVariants(choices.stream().map(c -> new Product.Choice(c.id(), c.label().strip(), c.price(), c.stock())).toList());
         Product saved = products.saveAndFlush(p);

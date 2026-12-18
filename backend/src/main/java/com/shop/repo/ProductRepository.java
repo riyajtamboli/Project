@@ -30,6 +30,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("select distinct p.category from Product p where p.active = true order by p.category")
     List<String> categories();
 
+    /** Each category with its product count and one product photo (any; products without one are skipped). */
+    @Query("select p.category, count(p), max(p.imageUrl) from Product p where p.active = true group by p.category order by p.category")
+    List<Object[]> categoryOverview();
+
     /** Checks and reduces stock in one step, so two buyers can never both get the last item. Returns 0 if short. */
     @Modifying
     @Query("""

@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/config", "/api/products/**", "/api/categories", "/api/delivery/*",
+                        .requestMatchers(HttpMethod.GET, "/api/config", "/api/products/**", "/api/categories", "/api/categories/overview", "/api/delivery/*",
                                 "/api/auth/facebook/start", "/api/auth/facebook/back").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register",
                                 "/api/auth/code/send", "/api/auth/code/check", "/api/auth/google",

@@ -1,17 +1,17 @@
-.sign { font: 400 1.125rem/1.45 Mukta, sans-serif; color: #0a3d2e; }
+.sign { font: 400 1.125rem/1.45 Mukta, sans-serif; color: #0f2f6b; }
 .sign h1, .sign p { margin: 0; }
 
-.shutter { position: relative; background: #a9d3cd; border-bottom: 10px solid #5f958e; }
-.shutter .waves__canvas { filter: drop-shadow(0 3px 0 #cfe9e4); }
+.shutter { position: relative; background: #d7e6ff; border-bottom: 10px solid #8fb2fa; }
+.shutter .waves__canvas { filter: drop-shadow(0 3px 0 #eaf1ff); }
 .shutter-content { position: relative; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: 4vw; max-width: 80rem; margin: 0 auto; padding: clamp(1.25rem, 2vw, 1.75rem) 4vw; }
-.shutter-words { color: #a82512; font: 400 clamp(2.4rem, 4.6vw, 4.5rem)/0.95 Rakkas, serif; }
-.shutter-words span { display: block; color: #0b4d3a; }
-.shutter-button { display: inline-block; margin-top: 1.1rem; padding: 0.7rem 1.5rem; background: #a82512; color: #fff; font-weight: 600; text-decoration: none; }
-.shutter-button:hover { background: #861b0b; }
-.shutter-button:focus-visible { outline: 3px solid #0b4d3a; outline-offset: 3px; }
-.sign .shutter-note { width: fit-content; margin-top: 0.75rem; padding: 0.15rem 0.6rem; margin-left: -0.6rem; background: #a9d3cd; }
-.shutter-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 8px solid #f4faf8; box-shadow: 0 2px 4px rgb(6 44 33 / 0.3); }
-.shutter-photo.empty { display: grid; place-items: center; text-align: center; border: 2px dashed #0b4d3a; box-shadow: none; background: #e3f2ef; }
+.shutter-words { color: #1f5fd6; font: 400 clamp(2.4rem, 4.6vw, 4.5rem)/0.95 Rakkas, serif; }
+.shutter-words span { display: block; color: #0f3a8c; }
+.shutter-button { display: inline-block; margin-top: 1.1rem; padding: 0.7rem 1.5rem; border-radius: 6px; background: #ffc800; color: #1b1b1b; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); font-weight: 600; text-decoration: none; }
+.shutter-button:hover { background: #f0b400; }
+.shutter-button:focus-visible { outline: 3px solid #0f3a8c; outline-offset: 3px; }
+.sign .shutter-note { width: fit-content; margin-top: 0.75rem; padding: 0.15rem 0.6rem; margin-left: -0.6rem; background: #d7e6ff; }
+.shutter-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 8px solid #ffffff; box-shadow: 0 2px 4px rgb(6 44 33 / 0.3); }
+.shutter-photo.empty { display: grid; place-items: center; text-align: center; border: 2px dashed #0f3a8c; box-shadow: none; background: #eef4ff; }
 
 @media (max-width: 48em) {
   .shutter-content { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.25rem 1rem 1.1rem; }
@@ -21,26 +21,26 @@
 }
 
 /* ---- the rest of the front page ---- */
-.painted-title { font: 400 clamp(2.4rem, 4.4vw, 3.6rem)/1 Rakkas, serif; color: #0b4d3a; letter-spacing: 0; }
+.painted-title { font: 400 clamp(2.4rem, 4.4vw, 3.6rem)/1 Rakkas, serif; color: #0f3a8c; letter-spacing: 0; }
 
 /* A whitewashed wall with the steps painted on it. */
-.wall { margin-top: 3rem; background: #f5efe1; border-top: 10px solid #5f958e; }
+.wall { margin-top: 3rem; background: #fff; border-top: 10px solid #8fb2fa; }
 .wall-inner { display: grid; grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.6fr); gap: 2rem 4vw; max-width: 80rem; margin: 0 auto; padding: clamp(1.5rem, 2.6vw, 2.5rem) 4vw; }
 .wall-head { align-self: start; position: sticky; top: 7rem; }
 .wall-head .shutter-button { margin-top: 1.1rem; }
-.wall-title { margin: 0; color: #a82512; font: 400 clamp(2.6rem, 5vw, 4.75rem)/0.9 Rakkas, serif; }
-.wall-title span { display: block; color: #0b4d3a; }
+.wall-title { margin: 0; color: #1f5fd6; font: 400 clamp(2.6rem, 5vw, 4.75rem)/0.9 Rakkas, serif; }
+.wall-title span { display: block; color: #0f3a8c; }
 .wall-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.wall-steps li { counter-increment: step; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: 1rem; padding: 0.5rem 0; border-top: 2px solid #d9cdb3; }
+.wall-steps li { counter-increment: step; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: 1rem; padding: 0.5rem 0; border-top: 2px solid #e1e7f0; }
 .wall-steps li:first-child { padding-top: 0.25rem; border-top: 0; }
-.wall-steps li::before { content: counter(step); grid-row: span 2; color: #ffc933; font: 400 2.75rem/0.9 Rakkas, serif; -webkit-text-stroke: 2px #a82512; paint-order: stroke fill; text-shadow: 0.05em 0.05em #a82512; }
-.wall-steps h3 { margin: 0 0 0.1rem; color: #0b4d3a; font: 600 1.3rem/1.2 Mukta, sans-serif; }
-.wall-steps p { max-width: 44rem; color: #3b4a44; font-size: 1.05rem; line-height: 1.4; }
+.wall-steps li::before { content: counter(step); grid-row: span 2; color: #ffc933; font: 400 2.75rem/0.9 Rakkas, serif; -webkit-text-stroke: 2px #1f5fd6; paint-order: stroke fill; text-shadow: 0.05em 0.05em #1f5fd6; }
+.wall-steps h3 { margin: 0 0 0.1rem; color: #0f3a8c; font: 600 1.3rem/1.2 Mukta, sans-serif; }
+.wall-steps p { max-width: 44rem; color: #3d4b5c; font-size: 1.05rem; line-height: 1.4; }
 
 /* The green board again, by the door. */
-.find { background: #0b4d3a; color: #fff; }
+.find { background: #0f3a8c; color: #fff; }
 .find-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem 5vw; align-items: center; max-width: 80rem; margin: 0 auto; padding: clamp(1.5rem, 2.8vw, 2.75rem) 4vw; }
-.find-title { margin: 0 0 1rem; color: #ffc933; font: 400 clamp(2.6rem, 4.6vw, 4.5rem)/0.95 Rakkas, serif; text-shadow: 0.03em 0.03em #e5452b; }
+.find-title { margin: 0 0 1rem; color: #ffc933; font: 400 clamp(2.6rem, 4.6vw, 4.5rem)/0.95 Rakkas, serif; text-shadow: 0.03em 0.03em #0a2a66; }
 .find dl { margin: 0; }
 .find-detail { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 1rem; padding: 0.6rem 0; border-top: 1px solid rgb(255 255 255 / 0.25); }
 .find-detail dt { color: #ffc933; font-weight: 600; }
@@ -49,11 +49,11 @@
 .find-phones { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
 .find-phones a { white-space: nowrap; }
 .find .to-add { display: inline-block; padding: 0 0.5rem; border: 1px dashed rgb(255 255 255 / 0.6); color: rgb(255 255 255 / 0.85); font-size: 1rem; }
-.find-photo { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 8px solid #f5efe1; }
+.find-photo { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 8px solid #ffffff; }
 .shutter-content.no-photo { grid-template-columns: minmax(0, 1fr); }
 .empty p { margin: 0; padding: 1rem; }
 .empty small { display: block; margin-top: 0.35rem; font-size: 0.85rem; opacity: 0.85; }
-.find-photo.empty { display: grid; place-items: center; text-align: center; border: 2px dashed #ffc933; color: #ffc933; background: #0e5a44; }
+.find-photo.empty { display: grid; place-items: center; text-align: center; border: 2px dashed #ffc933; color: #ffc933; background: #174fb8; }
 
 @media (max-width: 48em) {
   .wall, .find-inner, .wall-inner { grid-template-columns: minmax(0, 1fr); }

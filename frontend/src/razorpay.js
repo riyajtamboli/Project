@@ -32,7 +32,7 @@ export async function payOnline(orderId) {
       name: start.shopName,
       description: start.description,
       prefill: { name: start.name ?? '', email: start.email ?? '', contact: start.phone ? `+91${start.phone}` : '' },
-      theme: { color: '#0b4d3a' },
+      theme: { color: '#0f3a8c' },
       // The shop takes UPI and cards only.
       method: { upi: true, card: true, netbanking: false, wallet: false, emi: false, cardless_emi: false, paylater: false },
       handler: (paid) =>

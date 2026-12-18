@@ -7,7 +7,7 @@ import { useShop } from '../shop.jsx'
 import { shrinkPhoto } from '../shrinkPhoto.js'
 import { ErrorNote, Loading, PageTitle, Photo, useSubmit, useTitle } from '../ui.jsx'
 
-const BLANK = { name: '', description: '', category: '', price: '', stock: '', imageUrl: '', active: true, hsnCode: '', gstRate: '', images: [], variants: [] }
+const BLANK = { name: '', description: '', category: '', price: '', stock: '', imageUrl: '', active: true, hsnCode: '', gstRate: '', mrp: '', images: [], variants: [] }
 
 export default function AdminProductForm() {
   const { id } = useParams()
@@ -25,7 +25,7 @@ function ProductForm({ product, categories }) {
   const navigate = useNavigate()
   const isNew = !product.id
   const { config } = useShop()
-  const [form, setForm] = useState({ ...product, images: product.images ?? [], variants: product.variants ?? [], imageUrl: product.imageUrl ?? '', hsnCode: product.hsnCode ?? '', gstRate: product.gstRate ?? '' })
+  const [form, setForm] = useState({ ...product, images: product.images ?? [], variants: product.variants ?? [], imageUrl: product.imageUrl ?? '', hsnCode: product.hsnCode ?? '', gstRate: product.gstRate ?? '', mrp: product.mrp ?? '' })
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }))
   const [file, setFile] = useState(null)
 
@@ -39,6 +39,7 @@ function ProductForm({ product, categories }) {
   const save = useSubmit(async () => {
     const { id, ...body } = form
     body.gstRate = body.gstRate === '' ? null : body.gstRate
+    body.mrp = body.mrp === '' || body.variants.length ? null : body.mrp
     if (body.variants.length) {
       // With choices, the server works out the product's own price (the lowest) and stock (the total).
       body.price = Math.min(...body.variants.map((v) => Number(v.price) || 0)) || body.price || 1
@@ -72,8 +73,17 @@ function ProductForm({ product, categories }) {
               description="Pick one or type a new one"
             />
             {form.variants.length === 0 && (
-              <SimpleGrid cols={2}>
+              <SimpleGrid cols={{ base: 2, sm: 3 }}>
                 <TextInput {...field('price', 'Price')} required type="number" min="0.01" step="0.01" />
+                <TextInput
+                  {...field('mrp', 'MRP (printed price)')}
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  description={Number(form.mrp) > Number(form.price) && Number(form.price) > 0
+                    ? `Shows as ${Math.round((1 - form.price / form.mrp) * 100)}% off`
+                    : 'Optional. Shows the saving'}
+                />
                 <TextInput {...field('stock', 'Number in stock')} required type="number" min={0} step={1} />
               </SimpleGrid>
             )}

@@ -1,61 +1,94 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ActionIcon, Button, Card, Text } from '@mantine/core'
+import { ActionIcon, Button, Text, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { IconCheck, IconHeart, IconHeartFilled, IconMinus, IconPlus, IconShoppingCartPlus, IconTrash } from '@tabler/icons-react'
+import { IconArrowDown, IconCheck, IconHeart, IconHeartFilled, IconMinus, IconPlus, IconShoppingCartPlus, IconStarFilled, IconTrash } from '@tabler/icons-react'
 import { MAX_QUANTITY, cartKey, useShop } from './shop.jsx'
-import { Stars } from './Reviews.jsx'
-import { Photo, Stock } from './ui.jsx'
+import { Photo } from './ui.jsx'
 import { t } from './i18n.js'
 
 export const sayAdded = (product) =>
   notifications.show({ title: t('Added to cart'), message: product.name, icon: <IconCheck size={18} aria-hidden />, closeButtonProps: { 'aria-label': t('Close') } })
 
 export default function ProductCard({ product }) {
-  const { cart, config, setQuantity, money } = useShop()
+  const { cart, config, setQuantity } = useShop()
   const inCart = cart[product.id] ?? 0
   const soldOut = product.stock === 0
   const choices = product.variants ?? []
   const prices = choices.map((v) => v.price)
   const from = choices.length > 0 && Math.min(...prices) !== Math.max(...prices)
   return (
-    <Card component="li" withBorder padding="md" className={soldOut ? 'product-card sold-out' : 'product-card'}>
-      <Link to={`/product/${product.id}`}>
+    <li className={soldOut ? 'product-card sold-out' : 'product-card'}>
+      <Link to={`/product/${product.id}`} className="product-card-link">
         <div className="card-photo"><Photo product={product} /></div>
-        <Text size="sm" c="gray.7" mt="md">{product.category}</Text>
-        <Text className="product-name" fw={600} lh={1.35} lineClamp={2}>{product.name}</Text>
-        {product.reviewCount > 0 && <Stars value={product.rating} count={product.reviewCount} size="xs" />}
-        <Text fz="xl" fw={750} mt={4} className="number">{from && <Text span fz="sm" fw={600} c="gray.7">{t('From')} </Text>}{money(product.price)}</Text>
-        {choices.length > 0 && <Text size="sm" c="gray.7">{t('{n} choices', { n: choices.length })}</Text>}
-        {!soldOut && <Stock count={product.stock} />}
-        {!soldOut && product.price >= config.freeDeliveryAbove && <Text size="sm" fw={600} c="brand.8">{t('Free delivery')}</Text>}
+        <Text className="product-name" size="sm" lh={1.35} lineClamp={2}>{product.name}</Text>
+        {product.reviewCount > 0 && <RatingChip value={product.rating} count={product.reviewCount} />}
+        <Price price={product.price} mrp={product.mrp} from={from} />
+        {soldOut
+          ? <Text size="xs" fw={600} c="red.8">{t('Out of stock')}</Text>
+          : product.stock <= 5
+            ? <Text size="xs" fw={600} c="red.8" className="number">{t('Only {n} left', { n: product.stock })}</Text>
+            : product.price >= config.freeDeliveryAbove
+              ? <Text size="xs" fw={600} c="gray.8">{t('Free delivery')}</Text>
+              : choices.length > 0 && <Text size="xs" c="gray.7">{t('{n} choices', { n: choices.length })}</Text>}
       </Link>
-      {choices.length > 0 ? (
-        <Button component={Link} to={`/product/${product.id}`} mt="md" fullWidth variant="outline" disabled={soldOut}
-          aria-label={t('Choose {name}', { name: product.name })}>
-          {t(soldOut ? 'Out of stock' : 'Choose')}
-        </Button>
-      ) : soldOut && inCart === 0 ? (
-        <Button mt="md" fullWidth variant="default" disabled>{t('Out of stock')}</Button>
-      ) : inCart > 0 ? (
-        <CartStepper product={product} size={40} mt="md" />
-      ) : (
-        <Button
-          mt="md"
-          px="xs"
-          fullWidth
-          variant="outline"
-          leftSection={<IconShoppingCartPlus size={18} aria-hidden />}
-          aria-label={t('Add {name} to cart', { name: product.name })}
-          onClick={() => {
-            setQuantity(product.id, 1)
-            sayAdded(product)
-          }}
-        >
-          {t('Add to cart')}
-        </Button>
-      )}
+      <div className="card-action">
+        {choices.length > 0 ? (
+          <Button component={Link} to={`/product/${product.id}`} size="sm" fullWidth variant="light" disabled={soldOut}
+            aria-label={t('Choose {name}', { name: product.name })}>
+            {t(soldOut ? 'Out of stock' : 'Choose')}
+          </Button>
+        ) : soldOut && inCart === 0 ? (
+          <Button size="sm" fullWidth variant="default" disabled>{t('Out of stock')}</Button>
+        ) : inCart > 0 ? (
+          <CartStepper product={product} size={36} />
+        ) : (
+          <Button
+            size="sm"
+            px="xs"
+            fullWidth
+            variant="light"
+            leftSection={<IconShoppingCartPlus size={17} aria-hidden />}
+            aria-label={t('Add {name} to cart', { name: product.name })}
+            onClick={() => {
+              setQuantity(product.id, 1)
+              sayAdded(product)
+            }}
+          >
+            {t('Add to cart')}
+          </Button>
+        )}
+      </div>
       <HeartButton product={product} />
-    </Card>
+    </li>
+  )
+}
+
+/** The average rating on a small green tag, with how many people rated: 4.3 ★ | 95 */
+export function RatingChip({ value, count, size = 'xs' }) {
+  if (!count) return null
+  return (
+    <span className={`rating-chip ${size}`} role="img"
+      aria-label={t(count === 1 ? 'Rated {value} out of 5, {n} review' : 'Rated {value} out of 5, {n} reviews', { value: value.toFixed(1), n: count })}>
+      <span className="rating-chip-value number" aria-hidden>{value.toFixed(1)} <IconStarFilled size={size === 'xs' ? 11 : 14} /></span>
+      <span className="rating-chip-count number" aria-hidden>{count}</span>
+    </span>
+  )
+}
+
+/** Our price, and when the owner gave the printed price (MRP) above it, the saving: ↓34% ₹735 ₹488 */
+export function Price({ price, mrp, from, big }) {
+  const { money } = useShop()
+  const off = mrp && Number(mrp) > Number(price) ? Math.round((1 - Number(price) / Number(mrp)) * 100) : 0
+  return (
+    <div className={big ? 'price big' : 'price'}>
+      {off > 0 && (
+        <>
+          <span className="price-off number"><IconArrowDown size={big ? 18 : 14} stroke={2.5} aria-hidden />{off}%<VisuallyHidden> {t('off')}</VisuallyHidden></span>
+          <s className="price-mrp number"><VisuallyHidden>{t('MRP')} </VisuallyHidden>{money(mrp)}</s>
+        </>
+      )}
+      <span className="price-now number">{from && <span className="price-from">{t('From')} </span>}{money(price)}</span>
+    </div>
   )
 }
 
@@ -95,7 +128,7 @@ export function HeartButton({ product }) {
     <ActionIcon
       className="heart"
       variant="white"
-      size={44}
+      size={40}
       radius="xl"
       color={wished ? 'red.7' : 'gray.7'}
       aria-label={t('{name} in wishlist', { name: product.name })}
@@ -103,7 +136,7 @@ export function HeartButton({ product }) {
       title={t(wished ? 'Remove from wishlist' : 'Add to wishlist')}
       onClick={() => (session ? setWished(product.id, !wished) : navigate('/sign-in', { state: { from: pathname + search } }))}
     >
-      <Icon size={22} aria-hidden />
+      <Icon size={20} aria-hidden />
     </ActionIcon>
   )
 }

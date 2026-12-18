@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Anchor, Breadcrumbs, Button, Chip, Divider, Group, Paper, Stack, Text, Title } from '@mantine/core'
-import { IconBell, IconBellCheck, IconCash, IconMoodEmpty, IconShoppingCartPlus, IconTruckDelivery } from '@tabler/icons-react'
+import { IconBell, IconBellCheck, IconBolt, IconCash, IconMoodEmpty, IconShoppingCart, IconShoppingCartPlus, IconTruckDelivery } from '@tabler/icons-react'
 import { api, useApi } from '../api.js'
 import Gallery from '../Gallery.jsx'
-import Reviews, { Stars } from '../Reviews.jsx'
+import Reviews from '../Reviews.jsx'
 import { rememberViewed } from '../recent.js'
 import PincodeCheck from '../PincodeCheck.jsx'
-import { CartStepper, HeartButton, sayAdded } from '../ProductCard.jsx'
+import { CartStepper, HeartButton, Price, RatingChip, sayAdded } from '../ProductCard.jsx'
 import { MAX_QUANTITY, cartKey, useShop } from '../shop.jsx'
 import { Empty, ErrorNote, Loading, Quantity, Stock, useSubmit, useTitle } from '../ui.jsx'
 import { t } from '../i18n.js'
@@ -16,6 +16,7 @@ import { AskButton } from '../WhatsApp.jsx'
 export default function ProductPage() {
   const { id } = useParams()
   const { cart, setQuantity, money, config } = useShop()
+  const navigate = useNavigate()
   const { data: product, error, reload } = useApi(`/products/${id}`)
   const [count, setCount] = useState(1)
   const [choiceId, setChoiceId] = useState(null)
@@ -48,22 +49,23 @@ export default function ProductPage() {
       <article className="two-columns">
         <Gallery key={product.id} product={product}><HeartButton product={product} /></Gallery>
         <Stack>
-          <Title order={1}>{product.name}</Title>
+          <Title order={1} fz={{ base: 'h3', sm: 'h2' }} fw={600} c="#212121">{product.name}</Title>
           {product.reviewCount > 0 && (
-            <Anchor href="#reviews" underline="hover" c="inherit" w="fit-content"><Stars value={product.rating} count={product.reviewCount} /></Anchor>
+            <Anchor href="#reviews" underline="never" c="inherit" w="fit-content"><RatingChip value={product.rating} count={product.reviewCount} size="sm" /></Anchor>
           )}
-          <Group gap="md" align="baseline">
-            <Text fz={32} fw={750} lh={1.2} className="number">{money(price)}</Text>
+          <div>
+            <Price price={price} mrp={variant ? null : product.mrp} big />
             <Stock count={stock} />
-          </Group>
+          </div>
           {choices.length > 0 && (
             <div role="group" aria-labelledby="choice-label">
               <Text id="choice-label" fw={600} mb={6}>{t('Choose')}{variant ? <Text span c="gray.7" fw={400}>: {variant.label}</Text> : ''}</Text>
               <Chip.Group value={variant ? String(variant.id) : null} onChange={(v) => { setChoiceId(v); setCount(1) }}>
-                <Group gap="xs">
+                <Group gap="sm" className="choice-boxes">
                   {choices.map((v) => (
-                    <Chip key={v.id} value={String(v.id)} variant="outline" radius="sm" className={v.stock === 0 ? 'choice-out' : undefined}>
-                      {v.label} · <span className="number">{money(v.price)}</span>{v.stock === 0 ? ` · ${t('out of stock')}` : ''}
+                    <Chip key={v.id} value={String(v.id)} variant="outline" radius="md" className={v.stock === 0 ? 'choice-out' : undefined}>
+                      <span className="choice-box-label">{v.label}</span>
+                      <span className="choice-box-price number">{v.stock === 0 ? t('out of stock') : money(v.price)}</span>
                     </Chip>
                   ))}
                 </Group>
@@ -72,26 +74,40 @@ export default function ProductPage() {
           )}
           {product.description && <Text className="description" maw="60ch" lh={1.6}>{product.description}</Text>}
 
-          {inCart > 0 && (
-            <Group>
-              <CartStepper product={product} variant={variant} w={220} />
-              <Anchor component={Link} to="/cart" fw={600}>{t('Go to cart')}</Anchor>
-            </Group>
-          )}
-          {inCart === 0 && left > 0 && (
-            <Group>
-              <Quantity value={Math.min(count, left)} max={left} onChange={setCount} name={named.name} />
+          {inCart > 0 && <CartStepper product={product} variant={variant} w={220} />}
+          {inCart === 0 && left > 0 && <Quantity value={Math.min(count, left)} max={left} onChange={setCount} name={named.name} />}
+          {stock > 0 && (
+            // On phones this sits at the bottom of the screen, like a shop's checkout counter.
+            <div className="buy-bar">
+              {inCart > 0 ? (
+                <Button component={Link} to="/cart" variant="default" size="lg" leftSection={<IconShoppingCart size={20} aria-hidden />}>{t('Go to cart')}</Button>
+              ) : (
+                <Button
+                  variant="default"
+                  size="lg"
+                  leftSection={<IconShoppingCartPlus size={20} aria-hidden />}
+                  onClick={() => {
+                    setQuantity(key, Math.min(count, left))
+                    setCount(1)
+                    sayAdded(named)
+                  }}
+                >
+                  {t('Add to cart')}
+                </Button>
+              )}
               <Button
-                leftSection={<IconShoppingCartPlus size={20} aria-hidden />}
+                color="label.6"
+                c="#1b1b1b"
+                size="lg"
+                leftSection={<IconBolt size={20} aria-hidden />}
                 onClick={() => {
-                  setQuantity(key, inCart + Math.min(count, left))
-                  setCount(1)
-                  sayAdded(named)
+                  if (inCart === 0) setQuantity(key, Math.min(count, left))
+                  navigate('/checkout')
                 }}
               >
-                {t('Add to cart')}
+                {t('Buy now')}
               </Button>
-            </Group>
+            </div>
           )}
 
           {product.stock === 0 && <NotifyMe product={product} />}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ActionIcon, Anchor, Badge, Button, Container, Group, Menu, NavLink, Paper, Text, TextInput } from '@mantine/core'
-import { IconChartBar, IconChevronDown, IconCoins, IconGift, IconMapPin, IconMapSearch, IconNotebook, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
+import { IconCategory, IconChartBar, IconChevronDown, IconCoins, IconGift, IconHome, IconMapPin, IconMapSearch, IconNotebook, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
 import AccountMenu, { ACCOUNT_LINKS, UnreadBadge } from './AccountMenu.jsx'
 import { useShop } from './shop.jsx'
 import SearchBox from './SearchBox.jsx'
@@ -12,6 +12,7 @@ import { jumpToTop, startSmoothScroll } from './smoothScroll.js'
 import { Empty, useTitle } from './ui.jsx'
 import Catalog from './pages/Catalog.jsx'
 import ProductPage from './pages/ProductPage.jsx'
+import Categories from './pages/Categories.jsx'
 import Cart from './pages/Cart.jsx'
 import Checkout from './pages/Checkout.jsx'
 import SignIn from './pages/SignIn.jsx'
@@ -73,6 +74,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Catalog />} />
             <Route path="/product/:id" element={<ProductPage />} />
+            <Route path="/categories" element={<Categories />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/sign-in" element={<SignIn key="in" />} />
             <Route path="/register" element={<SignIn key="new" register />} />
@@ -128,6 +130,7 @@ export default function App() {
       </main>
       <Footer />
       {!pathname.startsWith('/admin') && <ChatButton />}
+      {!pathname.startsWith('/admin') && <BottomNav />}
     </>
   )
 }
@@ -202,10 +205,13 @@ function Header() {
         <Link className="brand" to="/"><img src="/icon.svg" alt="" />{config.name}</Link>
         <SearchBox />
         <nav className="header-actions" aria-label={t('Account and cart')}>
+          <Button component={Link} to="/categories" className="header-button" variant="subtle" visibleFrom="sm" leftSection={<IconCategory size={22} aria-hidden />}>
+            {t('Categories')}
+          </Button>
           <LanguageSwitch />
           {session
             ? <AccountMenu />
-            : <Button component={Link} to="/sign-in" className="header-button" variant="subtle" leftSection={<IconUser size={22} aria-hidden />}>{t('Sign in')}</Button>}
+            : <Button component={Link} to="/sign-in" className="header-button header-sign-in" variant="subtle" leftSection={<IconUser size={22} aria-hidden />}>{t('Sign in')}</Button>}
           <Button
             component={Link}
             to="/cart"
@@ -213,13 +219,48 @@ function Header() {
             variant="subtle"
             aria-label={t(cartCount === 1 ? 'Cart, {n} item' : 'Cart, {n} items', { n: cartCount })}
             leftSection={<IconShoppingCart size={22} aria-hidden />}
-            rightSection={cartCount > 0 && <Badge color="label.6" c="black" size="md" px={7} className="number">{cartCount}</Badge>}
+            rightSection={cartCount > 0 && <Badge color="red.7" c="white" size="md" px={7} className="number">{cartCount}</Badge>}
           >
             <Text component="span" inherit visibleFrom="xs">{t('Cart')}</Text>
           </Button>
         </nav>
       </Container>
     </header>
+  )
+}
+
+/** Phones: Home, Categories, Account and Cart along the bottom of the screen, in thumb's reach. */
+function BottomNav() {
+  const { session, cartCount } = useShop()
+  const { pathname } = useLocation()
+  const items = [
+    ['/', IconHome, t('Home')],
+    ['/categories', IconCategory, t('Categories')],
+    session ? ['/account', IconUser, t('Account')] : ['/sign-in', IconUser, t('Sign in')],
+    ['/cart', IconShoppingCart, t('Cart')],
+  ]
+  return (
+    <nav className="bottom-nav" aria-label={t('Main')}>
+      {items.map(([to, Icon, label]) => {
+        const here = to === '/' ? pathname === '/' : pathname.startsWith(to)
+        const isCart = to === '/cart'
+        return (
+          <Link
+            key={to}
+            to={to}
+            className="bottom-nav-item"
+            aria-current={here ? 'page' : undefined}
+            aria-label={isCart ? t(cartCount === 1 ? 'Cart, {n} item' : 'Cart, {n} items', { n: cartCount }) : undefined}
+          >
+            <span className="bottom-nav-icon">
+              <Icon size={24} stroke={here ? 2.2 : 1.6} aria-hidden />
+              {isCart && cartCount > 0 && <span className="bottom-nav-badge number" aria-hidden>{cartCount}</span>}
+            </span>
+            {label}
+          </Link>
+        )
+      })}
+    </nav>
   )
 }
 
