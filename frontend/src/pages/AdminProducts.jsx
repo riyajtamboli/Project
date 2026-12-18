@@ -29,7 +29,7 @@ export default function AdminProducts() {
       {!products && !error && <Loading what="products" rows={6} height={56} />}
       {products?.length === 0 && <Empty icon={IconTag} title="No products yet">Add your first one.</Empty>}
       {products?.length > 0 && (
-        <Paper withBorder>
+        <Paper withBorder className="stack-table">
           <Table.ScrollContainer minWidth={700}>
             <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover>
               <Table.Thead>
@@ -38,15 +38,15 @@ export default function AdminProducts() {
               <Table.Tbody>
                 {products.map((p) => (
                   <Table.Tr key={p.id}>
-                    <Table.Td>
+                    <Table.Td className="stack-full">
                       <Anchor component={Link} to={`/admin/products/${p.id}`} c="black" fw={600}>
                         <Group gap="sm" wrap="nowrap"><span className="thumb small"><Photo product={p} /></span>{p.name}</Group>
                       </Anchor>
                     </Table.Td>
-                    <Table.Td>{p.category}</Table.Td>
-                    <Table.Td ta="right" className="number">{money(p.price)}</Table.Td>
-                    <Table.Td ta="right"><StockCell product={p} onSaved={replace} onStale={reload} /></Table.Td>
-                    <Table.Td>{p.active ? <Badge bg="brand.1" c="brand.8">Visible</Badge> : <Badge bg="gray.2" c="gray.8">Hidden</Badge>}</Table.Td>
+                    <Table.Td data-label="Category">{p.category}</Table.Td>
+                    <Table.Td data-label="Price" ta="right" className="number">{money(p.price)}</Table.Td>
+                    <Table.Td data-label="Stock" ta="right"><StockCell product={p} onSaved={replace} onStale={reload} /></Table.Td>
+                    <Table.Td data-label="In shop">{p.active ? <Badge bg="brand.1" c="brand.8">Visible</Badge> : <Badge bg="gray.2" c="gray.8">Hidden</Badge>}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>

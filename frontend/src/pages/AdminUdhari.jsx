@@ -31,6 +31,23 @@ function Balance({ value, fz }) {
   return <Badge color="green" variant="light" size={fz ? 'xl' : 'md'}>Settled</Badge>
 }
 
+/** Asks first; warns plainly when the person still owes, because their debt goes too. */
+function confirmRemove(person, money, onConfirm) {
+  const n = Number(person.balance)
+  confirmFirst({
+    title: `Delete ${person.name}?`,
+    text: n > 0
+      ? `${person.name} still owes ${money(n)}. Deleting removes them and this debt from the book for good. Download the PDF first if you want to keep a record.`
+      : n < 0
+        ? `${person.name} has paid ${money(-n)} in advance. Deleting removes them and that advance from the book for good.`
+        : 'Their page and every entry go from the book. Download the PDF first if you want to keep a record.',
+    yes: 'Delete',
+    onConfirm,
+  })
+}
+
+const removePerson = (person) => api(`/admin/udhari/${person.id}?evenIfOwing=${Number(person.balance) !== 0}`, { method: 'DELETE' })
+
 /** Everyone in the credit book, those who owe the most first. */
 export default function AdminUdhari() {
   const { money, config } = useShop()
@@ -38,7 +55,12 @@ export default function AdminUdhari() {
   const { data, error, reload } = useApi('/admin/udhari')
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(null)
   useTitle('Udhari book')
+  const remove = useSubmit(async (person) => {
+    await removePerson(person)
+    reload()
+  })
 
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase()
@@ -53,7 +75,7 @@ export default function AdminUdhari() {
     <>
       <PageTitle action={
         <Group gap="xs">
-          <Button variant="default" leftSection={<IconPlus size={18} aria-hidden />} onClick={() => setAdding(true)}>Add person</Button>
+          <Button variant="default" leftSection={<IconPlus size={18} aria-hidden />} onClick={() => { setEditing(null); setAdding(true) }}>Add person</Button>
           <Button leftSection={<IconDownload size={18} aria-hidden />} loading={download.busy} disabled={!data?.length} onClick={() => download.submit()}>Download PDF</Button>
         </Group>
       }>Udhari book</PageTitle>
@@ -62,7 +84,7 @@ export default function AdminUdhari() {
       {!data && !error && <Loading what="udhari book" rows={4} height={48} />}
       {data && (
         <Stack>
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+          <SimpleGrid cols={2} spacing="sm">
             <Paper withBorder p="md">
               <Text size="sm" c="gray.7" fw={600}>To collect</Text>
               <Text fz={28} fw={700} c={due > 0 ? 'red.9' : undefined} className="number">{money(due)}</Text>
@@ -73,6 +95,8 @@ export default function AdminUdhari() {
               <Text size="sm" c="gray.7">of {data.length} in the book</Text>
             </Paper>
           </SimpleGrid>
+          {editing && <PersonForm key={editing.id} person={editing} onDone={(book) => { setEditing(null); if (book) reload() }} />}
+          <ErrorNote error={remove.error} />
           {adding && <PersonForm onDone={(book) => { setAdding(false); if (book) navigate(`/admin/udhari/${book.person.id}`) }} />}
           {data.length === 0 && !adding && (
             <Empty icon={IconBook} title="The udhari book is empty" action={<Button onClick={() => setAdding(true)}>Add the first person</Button>}>
@@ -82,28 +106,38 @@ export default function AdminUdhari() {
           {data.length > 0 && (
             <>
               <TextInput maw={420} label="Find a person" placeholder="Name or mobile number" leftSection={<IconSearch size={18} aria-hidden />} value={q} onChange={(e) => setQ(e.target.value)} />
-              <Paper withBorder>
-                <Table.ScrollContainer minWidth={600}>
+              <Paper withBorder className="stack-table">
+                <Table.ScrollContainer minWidth={640}>
                   <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover>
                     <Table.Thead>
-                      <Table.Tr><Table.Th>Person</Table.Th><Table.Th ta="right">Owes</Table.Th><Table.Th>Last entry</Table.Th><Table.Th><VisuallyHidden>Remind</VisuallyHidden></Table.Th></Table.Tr>
+                      <Table.Tr><Table.Th>Person</Table.Th><Table.Th ta="right">Owes</Table.Th><Table.Th>Last entry</Table.Th><Table.Th><VisuallyHidden>Actions</VisuallyHidden></Table.Th></Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
                       {shown.map((p) => (
                         <Table.Tr key={p.id}>
-                          <Table.Td>
+                          <Table.Td className="stack-full">
                             <Anchor component={Link} to={`/admin/udhari/${p.id}`} c="black" fw={600}>{p.name}</Anchor>
                             <Text size="sm" c="gray.7">{[pretty(p.phone), p.note].filter(Boolean).join(' · ')}</Text>
                           </Table.Td>
-                          <Table.Td ta="right"><Balance value={p.balance} /></Table.Td>
-                          <Table.Td>{p.lastDay ? formatDay(p.lastDay) : <Text span c="gray.7">Nothing yet</Text>}</Table.Td>
-                          <Table.Td ta="right">
-                            {p.phone && Number(p.balance) > 0 && (
-                              <ActionIcon component="a" href={whatsappLink(p, config.name, money)} target="_blank" rel="noopener noreferrer"
-                                variant="light" color="green" size="lg" aria-label={`Remind ${p.name} on WhatsApp`}>
-                                <IconBrandWhatsapp size={20} aria-hidden />
+                          <Table.Td data-label="Owes" ta="right"><Balance value={p.balance} /></Table.Td>
+                          <Table.Td data-label="Last entry">{p.lastDay ? formatDay(p.lastDay) : <Text span c="gray.7">Nothing yet</Text>}</Table.Td>
+                          <Table.Td className="stack-full stack-actions">
+                            <Group gap={6} justify="flex-end" wrap="nowrap">
+                              {p.phone && Number(p.balance) > 0 && (
+                                <ActionIcon component="a" href={whatsappLink(p, config.name, money)} target="_blank" rel="noopener noreferrer"
+                                  variant="light" color="green" size="lg" aria-label={`Remind ${p.name} on WhatsApp`} title="Remind on WhatsApp">
+                                  <IconBrandWhatsapp size={20} aria-hidden />
+                                </ActionIcon>
+                              )}
+                              <ActionIcon variant="light" color="gray" size="lg" aria-label={`Edit ${p.name}`} title="Edit"
+                                onClick={() => { setAdding(false); setEditing(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                                <IconPencil size={19} aria-hidden />
                               </ActionIcon>
-                            )}
+                              <ActionIcon variant="light" color="red" size="lg" aria-label={`Delete ${p.name}`} title="Delete" disabled={remove.busy}
+                                onClick={() => confirmRemove(p, money, () => remove.submit(p))}>
+                                <IconTrash size={19} aria-hidden />
+                              </ActionIcon>
+                            </Group>
                           </Table.Td>
                         </Table.Tr>
                       ))}
@@ -163,7 +197,7 @@ export function AdminUdhariPerson() {
     setData(() => book)
   })
   const remove = useSubmit(async () => {
-    await api(`/admin/udhari/${id}`, { method: 'DELETE' })
+    await removePerson(data.person)
     navigate('/admin/udhari')
   })
 
@@ -213,7 +247,7 @@ export function AdminUdhariPerson() {
           <NewEntry id={id} onSaved={(book) => setData(() => book)} />
         </SimpleGrid>
 
-        <Paper withBorder>
+        <Paper withBorder className="stack-table stack-3">
           <Title order={2} size="h5" p="md" pb={0}>Every entry</Title>
           {entries.length === 0
             ? <Text p="md" c="gray.7">Nothing written yet. Use the form above when you give goods on credit or get paid.</Text>
@@ -226,14 +260,14 @@ export function AdminUdhariPerson() {
                   <Table.Tbody>
                     {entries.map((e) => (
                       <Table.Tr key={e.id}>
-                        <Table.Td>{formatDay(e.day)}</Table.Td>
-                        <Table.Td>
+                        <Table.Td data-label="Day">{formatDay(e.day)}</Table.Td>
+                        <Table.Td className="stack-full stack-first">
                           <Text size="sm" fw={600} c={e.gave ? 'red.9' : 'green.9'}>{e.gave ? 'Gave on credit' : 'Got payment'}</Text>
                           {e.note && <Text size="sm" c="gray.7">{e.note}</Text>}
                         </Table.Td>
-                        <Table.Td ta="right" className="number" fw={600}>{e.gave ? '+' : '−'} {money(e.amount)}</Table.Td>
-                        <Table.Td ta="right" className="number">{money(e.balanceAfter)}</Table.Td>
-                        <Table.Td ta="right">
+                        <Table.Td data-label="Amount" ta="right" className="number" fw={600}>{e.gave ? '+' : '−'} {money(e.amount)}</Table.Td>
+                        <Table.Td data-label="Owes after" ta="right" className="number">{money(e.balanceAfter)}</Table.Td>
+                        <Table.Td ta="right" className="stack-erase">
                           <ActionIcon variant="subtle" color="gray" aria-label="Erase this entry" disabled={erase.busy}
                             onClick={() => confirmFirst({
                               title: 'Erase this entry?',
@@ -253,15 +287,13 @@ export function AdminUdhariPerson() {
           <ErrorNote error={erase.error} />
         </Paper>
 
-        {Number(person.balance) === 0 && (
-          <Group>
-            <Button variant="subtle" color="red.8" leftSection={<IconTrash size={18} aria-hidden />} loading={remove.busy}
-              onClick={() => confirmFirst({ title: `Remove ${person.name}?`, text: 'Their page and every entry go from the book. Download the PDF first if you want to keep it.', yes: 'Remove', onConfirm: () => remove.submit() })}>
-              Remove from the book
-            </Button>
-            <ErrorNote error={remove.error} />
-          </Group>
-        )}
+        <Group>
+          <Button variant="subtle" color="red.8" leftSection={<IconTrash size={18} aria-hidden />} loading={remove.busy}
+            onClick={() => confirmRemove(person, money, () => remove.submit())}>
+            Delete {person.name}
+          </Button>
+          <ErrorNote error={remove.error} />
+        </Group>
       </Stack>
     </>
   )

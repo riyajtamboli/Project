@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ActionIcon, Anchor, Badge, Button, Container, Group, NavLink, Paper, Text, TextInput, VisuallyHidden } from '@mantine/core'
-import { IconChartBar, IconCoins, IconGift, IconMapPin, IconMapSearch, IconNotebook, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
+import { ActionIcon, Anchor, Badge, Button, Container, Group, Menu, NavLink, Paper, Text, TextInput, VisuallyHidden } from '@mantine/core'
+import { IconChartBar, IconChevronDown, IconCoins, IconGift, IconMapPin, IconMapSearch, IconNotebook, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
 import AccountMenu, { ACCOUNT_LINKS, UnreadBadge } from './AccountMenu.jsx'
 import { useShop } from './shop.jsx'
 import SearchBox from './SearchBox.jsx'
@@ -104,7 +104,7 @@ export default function App() {
 
             <Route element={<SignedIn admin />}>
               <Route path="/admin/labels" element={<ShippingLabels />} />
-              <Route element={<Sidebar label="Manage shop" links={ADMIN_LINKS} />}>
+              <Route element={<Sidebar label="Manage shop" links={ADMIN_LINKS} menuOnSmallScreens />}>
                 <Route path="/admin" element={<AdminOrders />} />
                 <Route path="/admin/dashboard" element={<AdminDashboard />} />
                 <Route path="/admin/products" element={<AdminProducts />} />
@@ -146,12 +146,34 @@ function SignedIn({ admin }) {
 }
 
 /** Pages that belong together, with links between them at the side (on top on small screens). */
-function Sidebar({ label, links, className = '' }) {
+function Sidebar({ label, links, className = '', menuOnSmallScreens = false }) {
   const { pathname } = useLocation()
   const isCurrent = (to) => pathname === to || (to !== '/admin' && pathname.startsWith(`${to}/`))
+  const current = links.find(([to]) => isCurrent(to)) ?? links[0]
+  const CurrentIcon = current[1]
   return (
     <div className="with-sidebar">
-      <Paper withBorder p="xs" component="nav" aria-label={label} className={`sidebar sticky ${className}`}>
+      {menuOnSmallScreens && (
+        // Phones and tablets: one button that opens the whole list, instead of a strip that scrolls sideways.
+        <Menu width="target" position="bottom-start" offset={6} shadow="md" radius="md">
+          <Menu.Target>
+            <Button className="section-menu" variant="default" size="md" radius="md" fullWidth justify="space-between"
+              leftSection={<CurrentIcon size={20} stroke={1.8} aria-hidden />} rightSection={<IconChevronDown size={18} aria-hidden />}
+              aria-label={`${label}: ${t(current[2])}. Open the menu`}>
+              <Text span size="xs" c="gray.7" fw={600} mr={8} tt="uppercase">{label}</Text>{t(current[2])}
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {links.map(([to, Icon, text]) => (
+              <Menu.Item key={to} component={Link} to={to} leftSection={<Icon size={20} stroke={1.8} aria-hidden />}
+                fw={isCurrent(to) ? 700 : 500} bg={isCurrent(to) ? 'brand.0' : undefined} py={10}>
+                {t(text)}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+      )}
+      <Paper withBorder p="xs" component="nav" aria-label={label} className={`sidebar sticky ${menuOnSmallScreens ? 'has-menu' : ''} ${className}`}>
         {links.map(([to, Icon, text]) => (
           <NavLink
             key={to}

@@ -50,7 +50,7 @@ export default function AdminCustomers() {
       {data?.items.length > 0 && (
         <>
           <Text size="sm" c="gray.7" mb="xs">{data.totalItems} {data.totalItems === 1 ? 'customer' : 'customers'}. Spent counts orders that weren't cancelled.</Text>
-          <Paper withBorder>
+          <Paper withBorder className="stack-table stack-3">
             <Table.ScrollContainer minWidth={680}>
               <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover>
                 <Table.Thead>
@@ -59,13 +59,13 @@ export default function AdminCustomers() {
                 <Table.Tbody>
                   {data.items.map((c) => (
                     <Table.Tr key={c.id}>
-                      <Table.Td>
+                      <Table.Td className="stack-full">
                         <Anchor component={Link} to={`/admin/customers/${c.id}`} c="black" fw={600}>{c.name}</Anchor>
                         <Text size="sm" c="gray.7">{[c.email, c.phone].filter(Boolean).join(' · ')}</Text>
                       </Table.Td>
-                      <Table.Td ta="right" className="number">{c.orders}</Table.Td>
-                      <Table.Td ta="right" className="number" fw={600}>{money(c.spent ?? 0)}</Table.Td>
-                      <Table.Td>{c.lastOrder ? formatDate(c.lastOrder) : <Text span c="gray.7">No orders yet</Text>}</Table.Td>
+                      <Table.Td data-label="Orders" ta="right" className="number">{c.orders}</Table.Td>
+                      <Table.Td data-label="Spent" ta="right" className="number" fw={600}>{money(c.spent ?? 0)}</Table.Td>
+                      <Table.Td data-label="Last order">{c.lastOrder ? formatDate(c.lastOrder) : <Text span c="gray.7">No orders yet</Text>}</Table.Td>
                     </Table.Tr>
                   ))}
                 </Table.Tbody>

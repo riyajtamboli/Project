@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -104,12 +105,13 @@ class UdhariController {
         return book(id);
     }
 
-    /** Only someone who owes nothing can be removed, so no debt disappears by mistake. */
+    /** Someone who still owes is removed only when the owner confirms it (evenIfOwing), so no debt disappears by mistake. */
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void remove(@PathVariable Long id) {
+    public void remove(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean evenIfOwing) {
         Book b = book(id);
-        if (b.person().balance().signum() != 0) {
+        if (b.person().balance().signum() != 0 && !evenIfOwing) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     b.person().name() + " still has ₹" + b.person().balance().toPlainString() + " in the book. Write down the payment first.");
         }

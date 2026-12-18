@@ -67,8 +67,15 @@ class UdhariTest {
         book = send(delete("/api/admin/udhari/" + id + "/entries/" + payment), admin, null, 200);
         assertThat(book.path("person").path("balance").decimalValue()).isEqualByComparingTo("620.50");
         send(post("/api/admin/udhari/" + id + "/entries"), admin, "{\"gave\":false,\"amount\":620.50}", 201);
-        mvc.perform(auth(delete("/api/admin/udhari/" + id), admin)).andExpect(status().isOk());
+        mvc.perform(auth(delete("/api/admin/udhari/" + id), admin)).andExpect(status().isNoContent());
         mvc.perform(auth(get("/api/admin/udhari/" + id), admin)).andExpect(status().isNotFound());
+
+        // The owner can remove someone who still owes, but only by saying so
+        long other = send(post("/api/admin/udhari"), admin, "{\"name\":\"Moved away\"}", 201).path("person").path("id").asLong();
+        send(post("/api/admin/udhari/" + other + "/entries"), admin, "{\"gave\":true,\"amount\":50}", 201);
+        mvc.perform(auth(delete("/api/admin/udhari/" + other), admin)).andExpect(status().isConflict());
+        mvc.perform(auth(delete("/api/admin/udhari/" + other + "?evenIfOwing=true"), admin)).andExpect(status().isNoContent());
+        mvc.perform(auth(get("/api/admin/udhari/" + other), admin)).andExpect(status().isNotFound());
     }
 
     private JsonNode send(MockHttpServletRequestBuilder request, String token, String body, int expected) throws Exception {

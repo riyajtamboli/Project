@@ -62,6 +62,8 @@ ul.plain { list-style: none; margin: 0; padding: 0; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; }
 .sticky { position: sticky; top: 6rem; }
 .with-sidebar { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); align-items: start; }
+.section-menu { display: none; }
+.section-menu .mantine-Button-label { flex: 1; justify-content: flex-start; }
 .rows > li + li { border-top: 1px solid var(--mantine-color-gray-3); }
 .row-link { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto 6rem; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; color: inherit; text-decoration: none; }
 .row-link:hover { background: var(--mantine-color-brand-0); }
@@ -69,12 +71,33 @@ ul.plain { list-style: none; margin: 0; padding: 0; }
 .choice { padding: 1rem; }
 .choice[data-checked] { border-color: var(--mantine-color-brand-8); background: var(--mantine-color-brand-0); }
 
+/* Owner lists: tables on wide screens, one card per row on phones. Cells say what they are with data-label. */
+@media (max-width: 40em) {
+  .stack-table .mantine-TableScrollContainer-scrollContainer { --table-min-width: 0px !important; }
+  .stack-table .mantine-TableScrollContainer-scrollContainerInner, .stack-table table { min-width: 0 !important; width: 100%; }
+  .stack-table thead { display: none; }
+  .stack-table table, .stack-table tbody { display: block; }
+  .stack-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; padding: 0.95rem 1rem; border-bottom: 1px solid var(--mantine-color-gray-3); }
+  .stack-table tr:last-child { border-bottom: 0; }
+  .stack-table td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; min-width: 0; }
+  .stack-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 0.1rem; color: var(--mantine-color-gray-7); font-size: 0.75rem; font-weight: 600; }
+  .stack-table td.stack-full { grid-column: 1 / -1; }
+  .stack-table td .mantine-Group-root { justify-content: flex-start; }
+  .stack-table td.stack-actions .mantine-Group-root { justify-content: flex-end; }
+  .stack-table.stack-3 tr { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stack-table td.stack-first { order: -1; padding-right: 2.75rem !important; }
+  .stack-table td.stack-erase { position: absolute; top: 0.7rem; right: 0.6rem; }
+}
+
 @media (max-width: 62em) {
   .split, .with-sidebar { grid-template-columns: minmax(0, 1fr); }
   .sticky { position: static; }
   .sidebar { display: flex; gap: 0.25rem; overflow-x: auto; }
   .sidebar > * { flex: none; width: auto; white-space: nowrap; }
   .account-sidebar { display: none; } /* the account menu in the header has the same links */
+  .section-menu { display: flex; }
+  .sidebar.has-menu { display: none; }
+  .with-sidebar { gap: 1.25rem; }
 }
 @media (max-width: 48em) {
   .header { position: static; }

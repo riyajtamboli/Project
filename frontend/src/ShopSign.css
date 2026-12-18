@@ -28,15 +28,15 @@
 
 /* A whitewashed wall with the steps painted on it. */
 .wall { margin-top: 4rem; background: #f5efe1; border-top: 14px solid #5f958e; }
-.wall-inner { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 3rem 6vw; max-width: 90rem; margin: 0 auto; padding: clamp(3rem, 6vw, 5.5rem) 4vw; }
+.wall-inner { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 3rem 6vw; max-width: 90rem; margin: 0 auto; padding: clamp(2.25rem, 4.5vw, 4rem) 4vw; }
 .wall-head { align-self: start; position: sticky; top: 7rem; }
-.wall-head .shutter-button { margin-top: 2rem; }
+.wall-head .shutter-button { margin-top: 1.5rem; }
 .wall-title { margin: 0; color: #a82512; font: 400 clamp(3.2rem, 7vw, 6.5rem)/0.9 Rakkas, serif; }
 .wall-title span { display: block; color: #0b4d3a; }
 .wall-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.wall-steps li { counter-increment: step; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: 1.25rem; padding: 1.5rem 0; border-top: 2px solid #d9cdb3; }
+.wall-steps li { counter-increment: step; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: 1.25rem; padding: 1rem 0; border-top: 2px solid #d9cdb3; }
 .wall-steps li:first-child { padding-top: 0.25rem; border-top: 0; }
-.wall-steps li::before { content: counter(step); grid-row: span 2; color: #ffc933; font: 400 4rem/0.9 Rakkas, serif; -webkit-text-stroke: 2px #a82512; paint-order: stroke fill; text-shadow: 0.05em 0.05em #a82512; }
+.wall-steps li::before { content: counter(step); grid-row: span 2; color: #ffc933; font: 400 3.5rem/0.9 Rakkas, serif; -webkit-text-stroke: 2px #a82512; paint-order: stroke fill; text-shadow: 0.05em 0.05em #a82512; }
 .wall-steps h3 { margin: 0 0 0.25rem; color: #0b4d3a; font: 600 1.5rem/1.2 Mukta, sans-serif; }
 .wall-steps p { max-width: 34rem; color: #3b4a44; }
 
@@ -61,6 +61,8 @@
 @media (max-width: 48em) {
   .wall, .find-inner, .wall-inner { grid-template-columns: minmax(0, 1fr); }
   .wall-inner, .find-inner { padding: 3rem 1.25rem; }
+  .wall-inner { padding: 2rem 1.25rem; row-gap: 1.5rem; }
+  .wall-steps li { padding: 0.85rem 0; }
   .wall-steps li { grid-template-columns: 3.25rem minmax(0, 1fr); column-gap: 0.75rem; }
   .wall-steps li::before { font-size: 3rem; }
   .find-detail { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
