@@ -408,3 +408,77 @@ export async function downloadCustomers(customers, shopName, search) {
   footer(doc, `${shopName} · Spent counts orders that weren't cancelled · Keep this list private · Made ${madeOn()}`)
   doc.save(fileName(`${shopName} customers ${new Date().toISOString().slice(0, 10)}`))
 }
+
+const indiaToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+
+/** The whole udhari (credit) book: everyone and what they owe, those who owe the most first. */
+export async function downloadUdhariBook(people, shopName) {
+  const { doc, autoTable } = await newDocument()
+  const owing = people.filter((p) => Number(p.balance) > 0)
+  const due = owing.reduce((s, p) => s + Number(p.balance), 0)
+  const y = header(doc, shopName, 'Udhari book', [
+    ['To collect', rupees(due)],
+    ['People who owe', String(owing.length)],
+    ['Made on', day(new Date().toISOString())],
+  ])
+  autoTable(doc, {
+    ...tableLook,
+    startY: y,
+    showFoot: 'lastPage',
+    margin: { left: M, right: M, bottom: 22 },
+    head: [['#', 'Person', 'Mobile', 'Owes', 'Last entry']],
+    body: people.map((p, n) => [
+      n + 1,
+      [p.name, p.note].filter(Boolean).join('\n'),
+      p.phone ? `${p.phone.slice(0, 5)} ${p.phone.slice(5)}` : '',
+      Number(p.balance) > 0 ? rupees(p.balance) : Number(p.balance) < 0 ? `${rupees(-p.balance)} advance` : 'Settled',
+      p.lastDay ? day(`${p.lastDay}T00:00`) : '',
+    ]),
+    foot: [['', 'To collect', '', rupees(due), '']],
+    columnStyles: { 0: { cellWidth: 9 }, 2: { cellWidth: 30 }, 3: { halign: 'right', cellWidth: 34 }, 4: { cellWidth: 30 } },
+    didParseCell: ({ section, column, cell }) => { if (section !== 'body' && column.index === 3) cell.styles.halign = 'right' },
+  })
+  footer(doc, `${shopName} · Udhari book · Keep it private · Made ${madeOn()}`)
+  doc.save(fileName(`${shopName} udhari ${indiaToday()}`))
+}
+
+/** One person's udhari statement: every entry, oldest first, with what they owed after each. Fit to send them. */
+export async function downloadUdhariStatement(book, shopName) {
+  const { doc, autoTable } = await newDocument()
+  const { person, entries } = book
+  const balance = Number(person.balance)
+  let y = header(doc, shopName, 'Udhari statement', [
+    ['For', person.name],
+    ['Made on', day(new Date().toISOString())],
+  ])
+  y = block(doc, M, y, 'Customer', [person.name, person.phone && `Mobile ${person.phone.slice(0, 5)} ${person.phone.slice(5)}`, person.note], 110)
+  const gave = entries.filter((e) => e.gave).reduce((s, e) => s + Number(e.amount), 0)
+  const got = entries.filter((e) => !e.gave).reduce((s, e) => s + Number(e.amount), 0)
+  autoTable(doc, {
+    ...tableLook,
+    startY: y + 4,
+    margin: { left: M, right: M, bottom: 22 },
+    head: [['Day', 'Entry', 'Credit given', 'Paid', 'Owes after']],
+    body: [...entries].reverse().map((e) => [
+      day(`${e.day}T00:00`),
+      [e.gave ? 'Gave on credit' : 'Got payment', e.note].filter(Boolean).join('\n'),
+      e.gave ? plain(e.amount) : '',
+      e.gave ? '' : plain(e.amount),
+      plain(e.balanceAfter),
+    ]),
+    columnStyles: { 0: { cellWidth: 28 }, 2: { halign: 'right', cellWidth: 28 }, 3: { halign: 'right', cellWidth: 28 }, 4: { halign: 'right', cellWidth: 30 } },
+    didParseCell: ({ section, column, cell }) => { if (section === 'head' && column.index >= 2) cell.styles.halign = 'right' },
+  })
+  y = doc.lastAutoTable.finalY + 10
+  if (y > height(doc) - 50) {
+    doc.addPage()
+    y = M + 4
+  }
+  sums(doc, y, [
+    ['Credit given', rupees(gave)],
+    ['Paid', rupees(got)],
+    [balance < 0 ? 'Paid in advance' : 'Owes now', rupees(Math.abs(balance)), true],
+  ])
+  footer(doc, `${shopName} · Amounts in rupees · Made ${madeOn()}`)
+  doc.save(fileName(`${shopName} udhari ${person.name} ${indiaToday()}`))
+}

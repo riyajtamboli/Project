@@ -5,7 +5,7 @@ import { glideTo } from './smoothScroll.js'
 import Waves from './vendor/Waves.jsx'
 import './ShopSign.css'
 
-import { COUNTER_PHOTO, SHOP_ADDRESS, SHOP_HOURS, SHOP_PHONE, SHOPFRONT_PHOTO } from './shopDetails.js'
+import { COUNTER_PHOTO, SHOP_ADDRESS, SHOP_HOURS, SHOP_PHONE, SHOP_PHONES, SHOPFRONT_PHOTO, telLink } from './shopDetails.js'
 
 /** The top of the front page: the shop's painted board, above its shutter. */
 export default function ShopSign() {
@@ -24,7 +24,7 @@ export default function ShopSign() {
         <Waves rotation={90} spacing={24} lineWidth={5} lineColor="#86bab3" amplitude={5} scale={0.5} twist={0.3} speed={1.2} mouseRadius={200} mouseStrength={0.35} bounce={0.2} clickRipple={false} intro={false} dpr={1.5} />
         <div className={SHOPFRONT_PHOTO || isOwner ? 'shutter-content' : 'shutter-content no-photo'}>
           <div>
-            <p className="shutter-words">{t('For the kitchen')} <span>{t('and the classroom')}</span></p>
+            <p className="shutter-words">{t('Everything you need,')} <span>{t('all in one shop')}</span></p>
             <a
               className="shutter-button"
               href="#products"
@@ -108,7 +108,7 @@ export function FindTheShop() {
           <h2 id="find-the-shop" className="find-title">{t('Find the shop')}</h2>
           <dl>
             {detail(t('Address'), SHOP_ADDRESS, 'your address')}
-            {detail(t('Phone'), SHOP_PHONE && <a href={`tel:${SHOP_PHONE.replace(/\s/g, '')}`}>{SHOP_PHONE}</a>, 'your phone number')}
+            {detail(t('Phone'), SHOP_PHONE && <span className="find-phones">{SHOP_PHONES.map((n) => <a key={n} href={telLink(n)}>{n}</a>)}</span>, 'your phone number')}
             {detail(t('Open'), SHOP_HOURS, 'your opening hours')}
           </dl>
         </div>

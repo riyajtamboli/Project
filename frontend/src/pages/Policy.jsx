@@ -5,7 +5,7 @@ import { useShop } from '../shop.jsx'
 import { t } from '../i18n.js'
 import { Empty, useTitle } from '../ui.jsx'
 import {
-  COURT_CITY, DELIVERY_TIMES, LEGAL_NAME, REFUND_TIME, RETURN_RULES, SHOP_ADDRESS, SHOP_EMAIL, SHOP_HOURS, SHOP_PHONE, TERMS, WHATSAPP_NUMBER,
+  COURT_CITY, DELIVERY_TIMES, LEGAL_NAME, REFUND_TIME, RETURN_RULES, SHOP_ADDRESS, SHOP_EMAIL, SHOP_HOURS, SHOP_PHONE, SHOP_PHONES, TERMS, telLink, WHATSAPP_NUMBER,
 } from '../shopDetails.js'
 
 /**
@@ -83,7 +83,7 @@ function Contact() {
         {SHOP_HOURS && <Text>{t('Open')}: {SHOP_HOURS}</Text>}
       </Section>
       <Section title={t('Reach us')}>
-        {SHOP_PHONE ? <Text>{t('Phone')}: <Anchor href={`tel:${SHOP_PHONE.replace(/\s/g, '')}`}>{SHOP_PHONE}</Anchor></Text> : <ToAdd>SHOP_PHONE</ToAdd>}
+        {SHOP_PHONE ? <Text>{t('Phone')}: {SHOP_PHONES.map((n, i) => <span key={n}>{i > 0 && ', '}<Anchor href={telLink(n)}>{n}</Anchor></span>)}</Text> : <ToAdd>SHOP_PHONE</ToAdd>}
         {SHOP_EMAIL ? <Text>{t('Email')}: <Anchor href={`mailto:${SHOP_EMAIL}`}>{SHOP_EMAIL}</Anchor></Text> : <ToAdd>SHOP_EMAIL</ToAdd>}
         {WHATSAPP_NUMBER
           ? <Text>WhatsApp: <Anchor href={whatsappLink(WHATSAPP_NUMBER)} target="_blank" rel="noopener noreferrer">{shown(WHATSAPP_NUMBER)}</Anchor></Text>

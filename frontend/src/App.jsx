@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ActionIcon, Anchor, Badge, Button, Container, Group, NavLink, Paper, Text, TextInput, VisuallyHidden } from '@mantine/core'
-import { IconChartBar, IconCoins, IconGift, IconMapPin, IconMapSearch, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
+import { IconChartBar, IconCoins, IconGift, IconMapPin, IconMapSearch, IconNotebook, IconPackage, IconSearch, IconShoppingCart, IconSpeakerphone, IconTag, IconTicket, IconUser, IconUsers, IconWallet } from '@tabler/icons-react'
 import AccountMenu, { ACCOUNT_LINKS, UnreadBadge } from './AccountMenu.jsx'
 import { useShop } from './shop.jsx'
 import SearchBox from './SearchBox.jsx'
@@ -40,6 +40,7 @@ import { t } from './i18n.js'
 import AdminBulkUpload from './pages/AdminBulkUpload.jsx'
 import AdminCustomers, { AdminCustomer } from './pages/AdminCustomers.jsx'
 import AdminPoints from './pages/AdminPoints.jsx'
+import AdminUdhari, { AdminUdhariPerson } from './pages/AdminUdhari.jsx'
 
 const ADMIN_LINKS = [
   ['/admin/dashboard', IconChartBar, 'Dashboard'],
@@ -47,6 +48,7 @@ const ADMIN_LINKS = [
   ['/admin/products', IconTag, 'Products'],
   ['/admin/coupons', IconTicket, 'Coupons'],
   ['/admin/customers', IconUsers, 'Customers'],
+  ['/admin/udhari', IconNotebook, 'Udhari book'],
   ['/admin/delivery', IconMapPin, 'Delivery areas'],
   ['/admin/banner', IconSpeakerphone, 'Home page banner'],
   ['/admin/points', IconCoins, 'Loyalty points'],
@@ -114,6 +116,8 @@ export default function App() {
                 <Route path="/admin/customers/:id" element={<AdminCustomer />} />
                 <Route path="/admin/banner" element={<AdminBanner />} />
                 <Route path="/admin/points" element={<AdminPoints />} />
+                <Route path="/admin/udhari" element={<AdminUdhari />} />
+                <Route path="/admin/udhari/:id" element={<AdminUdhariPerson />} />
               </Route>
             </Route>
             <Route path="*" element={<NotFound />} />

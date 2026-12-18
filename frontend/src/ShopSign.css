@@ -49,6 +49,8 @@
 .find-detail dt { color: #ffc933; font-weight: 600; }
 .find-detail dd { margin: 0; font-size: 1.25rem; }
 .find-detail a { color: inherit; }
+.find-phones { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.find-phones a { white-space: nowrap; }
 .find .to-add { display: inline-block; padding: 0 0.5rem; border: 1px dashed rgb(255 255 255 / 0.6); color: rgb(255 255 255 / 0.85); font-size: 1rem; }
 .find-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 8px solid #f5efe1; }
 .shutter-content.no-photo { grid-template-columns: minmax(0, 1fr); }

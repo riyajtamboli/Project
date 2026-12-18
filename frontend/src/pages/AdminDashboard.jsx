@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Anchor, Badge, Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { IconAlertTriangle, IconArrowDownRight, IconDownload, IconArrowUpRight, IconCreditCard, IconPackage, IconRefresh, IconTruckDelivery } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowDownRight, IconDownload, IconArrowUpRight, IconCreditCard, IconNotebook, IconPackage, IconRefresh, IconTruckDelivery } from '@tabler/icons-react'
 import { useApi } from '../api.js'
 import { useShop } from '../shop.jsx'
 import { ErrorNote, Loading, PageTitle, useSubmit, useTitle } from '../ui.jsx'
@@ -21,6 +21,7 @@ const dayLabel = (iso, options) => new Date(`${iso}T00:00`).toLocaleDateString('
 export default function AdminDashboard() {
   const [days, setDays] = useState('7')
   const { data, error, loading, reload } = useApi(`/admin/dashboard?days=${days}`)
+  const udhari = useApi('/admin/udhari')
   useTitle('Dashboard')
   const { config } = useShop()
   const download = useSubmit(() => downloadDashboard(data, config.name))
@@ -42,7 +43,7 @@ export default function AdminDashboard() {
       {!data && !error && <Loading what="dashboard" height={300} />}
       {data && (
         <Stack gap="lg">
-          <ToDo toDo={data.toDo} />
+          <ToDo toDo={data.toDo} udhari={udhari.data} />
           <Group justify="space-between" align="end">
             <Title order={2} size="h4">Sales, last {data.days} days</Title>
             <SegmentedControl aria-label="Time range" data={RANGES} value={days} onChange={setDays} />
@@ -59,15 +60,17 @@ export default function AdminDashboard() {
   )
 }
 
-function ToDo({ toDo }) {
-  const { config } = useShop()
+function ToDo({ toDo, udhari }) {
+  const { config, money } = useShop()
+  const owing = (udhari ?? []).filter((p) => Number(p.balance) > 0)
+  const due = owing.reduce((s, p) => s + Number(p.balance), 0)
   const items = [
     [toDo.toShip, 'to ship', 'PLACED', IconPackage],
     [toDo.toDeliver, 'out for delivery', 'SHIPPED', IconTruckDelivery],
     ...(config.onlinePayment || toDo.awaitingPayment ? [[toDo.awaitingPayment, 'waiting for payment', 'AWAITING_PAYMENT', IconCreditCard]] : []),
   ]
   return (
-    <SimpleGrid cols={{ base: 1, xs: items.length }} spacing="sm">
+    <SimpleGrid cols={{ base: 1, xs: items.length + 1 }} spacing="sm">
       {items.map(([count, label, status, Icon]) => (
         <Paper key={status} withBorder p="md" component={Link} to={`/admin?status=${status}`} className="tile-link">
           <Group gap="sm" wrap="nowrap">
@@ -79,6 +82,15 @@ function ToDo({ toDo }) {
           </Group>
         </Paper>
       ))}
+      <Paper withBorder p="md" component={Link} to="/admin/udhari" className="tile-link">
+        <Group gap="sm" wrap="nowrap">
+          <IconNotebook size={22} color="var(--mantine-color-brand-8)" aria-hidden />
+          <div>
+            <Text fz={26} fw={700} lh={1.1} className="number">{udhari ? money(due) : '…'}</Text>
+            <Text size="sm" c="gray.7">udhari to collect{udhari ? ` from ${owing.length} ${owing.length === 1 ? 'person' : 'people'}` : ''}</Text>
+          </div>
+        </Group>
+      </Paper>
     </SimpleGrid>
   )
 }
