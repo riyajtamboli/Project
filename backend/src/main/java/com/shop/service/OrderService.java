@@ -49,12 +49,14 @@ public class OrderService {
     private final VariantRepository variants;
     private final PointsEntryRepository pointsHistory;
     private final com.shop.repo.ShopSettingsRepository settings;
+    private final PaymentWatch paymentWatch;
 
     OrderService(OrderRepository orders, ProductRepository products, UserRepository users, CouponRepository coupons,
                  Notifier notifier, WhatsApp whatsapp, ShopProperties shop, InvoiceService invoices, SmsSender sms,
                  RazorpayApi razorpay, DeliveryAreas delivery, StockAlerts stockAlerts, VariantRepository variants,
-                 PointsEntryRepository pointsHistory, com.shop.repo.ShopSettingsRepository settings) {
+                 PointsEntryRepository pointsHistory, com.shop.repo.ShopSettingsRepository settings, PaymentWatch paymentWatch) {
         this.settings = settings;
+        this.paymentWatch = paymentWatch;
         this.variants = variants;
         this.pointsHistory = pointsHistory;
         this.stockAlerts = stockAlerts;
@@ -141,6 +143,7 @@ public class OrderService {
         User customer = users.findById(customerId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in again to continue."));
         Order order = new Order(customer, address, items, subtotal, fee, method);
+        if (order.getStatus() == OrderStatus.AWAITING_PAYMENT) Notifier.afterCommit(paymentWatch::expectWork);
         if (whatsapp.on()) {
             order.setWhatsappUpdates(whatsappUpdates);
             customer.setWhatsappUpdates(whatsappUpdates);
@@ -263,6 +266,7 @@ public class OrderService {
         try {
             var r = razorpay.refund(order.getPaymentId(), paise(order.getTotal()));
             order.markRefunding(r.id(), r.status());
+            Notifier.afterCommit(paymentWatch::expectWork);
         } catch (IllegalStateException e) {
             log.warn("Refund for order {} failed", order.getId(), e);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

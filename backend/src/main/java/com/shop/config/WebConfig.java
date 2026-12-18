@@ -10,18 +10,9 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
-
-    private final ShopProperties shop;
-
-    WebConfig(ShopProperties shop) {
-        this.shop = shop;
-    }
-
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String uploads = shop.uploadDir().toUri().toString();
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(uploads.endsWith("/") ? uploads : uploads + "/");
+        // Uploaded photos (/uploads/...) are served by PhotoController.
 
         // Serves the built React app. Addresses like /product/3 exist only inside React,
         // so anything that is not a real file gets index.html.

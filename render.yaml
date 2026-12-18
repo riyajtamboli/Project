@@ -1,0 +1,20 @@
+# Render Blueprint: in Render, New > Blueprint, pick this repository, and Render sets up the shop from this file.
+# It asks for the values marked sync: false. Type them into Render only, never into this file.
+services:
+  - type: web
+    name: riyaz-general-stores
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # From Neon: the connection string, pasted exactly as Neon shows it (postgresql://...).
+      - key: DATABASE_URL
+        sync: false
+      # The shop owner's password for signing in to Manage shop.
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Keeps customers signed in across restarts. Render makes a random one.
+      - key: JWT_SECRET
+        generateValue: true

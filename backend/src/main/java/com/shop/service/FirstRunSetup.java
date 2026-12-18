@@ -31,7 +31,11 @@ class FirstRunSetup implements ApplicationRunner {
     private final PasswordEncoder encoder;
     private final ShopProperties shop;
 
-    FirstRunSetup(UserRepository users, ProductRepository products, PasswordEncoder encoder, ShopProperties shop) {
+    private final boolean hosted;
+
+    FirstRunSetup(UserRepository users, ProductRepository products, PasswordEncoder encoder, ShopProperties shop,
+                  org.springframework.core.env.Environment env) {
+        this.hosted = !env.getProperty("DATABASE_URL", "").isBlank();
         this.users = users;
         this.products = products;
         this.encoder = encoder;
@@ -46,6 +50,11 @@ class FirstRunSetup implements ApplicationRunner {
 
     private void createAdmin() throws IOException {
         String password = shop.adminPassword();
+        if ((password == null || password.isBlank()) && hosted) {
+            // A hosted server's disk is wiped on restart, so a password written to a file there would be lost.
+            throw new IllegalStateException("Set ADMIN_PASSWORD in your host's environment settings, "
+                    + "then deploy again. It becomes the password for " + shop.adminEmail() + ".");
+        }
         if (password == null || password.isBlank()) {
             byte[] random = new byte[12];
             new SecureRandom().nextBytes(random);

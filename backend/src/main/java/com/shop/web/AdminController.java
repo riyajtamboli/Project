@@ -44,10 +44,12 @@ class AdminController {
     private final OrderService orderService;
     private final ShopProperties shop;
     private final com.shop.service.StockAlerts stockAlerts;
+    private final com.shop.repo.StoredPhotoRepository photos;
 
     AdminController(ProductRepository products, OrderRepository orders, OrderService orderService, ShopProperties shop,
-                    com.shop.service.StockAlerts stockAlerts) {
+                    com.shop.service.StockAlerts stockAlerts, com.shop.repo.StoredPhotoRepository photos) {
         this.stockAlerts = stockAlerts;
+        this.photos = photos;
         this.products = products;
         this.orders = orders;
         this.orderService = orderService;
@@ -184,8 +186,12 @@ class AdminController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a JPG, PNG or WebP photo.");
         }
         String name = UUID.randomUUID() + extension;
-        Files.createDirectories(shop.uploadDir());
-        Files.write(shop.uploadDir().resolve(name), bytes);
+        if (shop.photosInDatabase()) {
+            photos.save(new com.shop.model.StoredPhoto(name, PhotoController.contentType(name), bytes));
+        } else {
+            Files.createDirectories(shop.uploadDir());
+            Files.write(shop.uploadDir().resolve(name), bytes);
+        }
         return Map.of("url", "/uploads/" + name);
     }
 

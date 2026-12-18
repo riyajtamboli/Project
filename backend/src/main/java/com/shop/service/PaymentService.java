@@ -44,9 +44,11 @@ public class PaymentService {
     private final OrderService orderService;
     private final ObjectMapper json;
     private final TransactionTemplate tx;
+    private final PaymentWatch watch;
 
     PaymentService(ShopProperties shop, RazorpayApi razorpay, OrderRepository orders, OrderService orderService,
-                   ObjectMapper json, TransactionTemplate tx) {
+                   ObjectMapper json, TransactionTemplate tx, PaymentWatch watch) {
+        this.watch = watch;
         this.shop = shop;
         this.razorpay = razorpay;
         this.orders = orders;
@@ -129,6 +131,7 @@ public class PaymentService {
             log.warn("Order {} was paid after it was cancelled; refunding", order.getId());
             var r = razorpay.refund(paymentId, OrderService.paise(order.getTotal()));
             order.markRefunding(r.id(), r.status());
+            Notifier.afterCommit(watch::expectWork);
         }
         return order;
     }
@@ -136,7 +139,8 @@ public class PaymentService {
     /** Every 5 minutes: catch payments the website never reported, cancel orders left unpaid, and update refunds. */
     @Scheduled(fixedDelay = 5 * 60 * 1000, initialDelay = 60 * 1000)
     public void tidyUp() {
-        if (!shop.razorpay().on()) return;
+        if (!shop.razorpay().on() || !watch.busy()) return;
+        long mark = watch.mark();
         for (Long id : orders.findIdsByStatusPlacedBefore(OrderStatus.AWAITING_PAYMENT, Instant.now().minus(PAY_WITHIN))) {
             try {
                 tx.executeWithoutResult(s -> {
@@ -160,6 +164,9 @@ public class PaymentService {
             } catch (RuntimeException e) {
                 log.warn("Couldn't check the refund for order {}", id, e);
             }
+        }
+        if (orders.countByStatus(OrderStatus.AWAITING_PAYMENT) == 0 && orders.findIdsWithPendingRefund().isEmpty()) {
+            watch.idle(mark);
         }
     }
 

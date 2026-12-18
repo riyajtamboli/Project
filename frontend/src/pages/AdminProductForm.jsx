@@ -4,6 +4,7 @@ import { ActionIcon, Anchor, Autocomplete, Button, FileInput, Group, Paper, Simp
 import { IconArrowLeft, IconPhotoPlus, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react'
 import { api, useApi } from '../api.js'
 import { useShop } from '../shop.jsx'
+import { shrinkPhoto } from '../shrinkPhoto.js'
 import { ErrorNote, Loading, PageTitle, Photo, useSubmit, useTitle } from '../ui.jsx'
 
 const BLANK = { name: '', description: '', category: '', price: '', stock: '', imageUrl: '', active: true, hsnCode: '', gstRate: '', images: [], variants: [] }
@@ -30,7 +31,7 @@ function ProductForm({ product, categories }) {
 
   const upload = useSubmit(async () => {
     const body = new FormData()
-    body.append('file', file)
+    body.append('file', await shrinkPhoto(file))
     set('imageUrl', (await api('/admin/images', { method: 'POST', body })).url)
     setFile(null)
   })
@@ -177,7 +178,7 @@ function MorePhotos({ images, onChange, disabled, error }) {
     const urls = []
     for (const file of files) {
       const body = new FormData()
-      body.append('file', file)
+      body.append('file', await shrinkPhoto(file))
       urls.push((await api('/admin/images', { method: 'POST', body })).url)
     }
     onChange([...images, ...urls])

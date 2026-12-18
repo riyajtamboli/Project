@@ -17,6 +17,7 @@ public record ShopProperties(
         String adminPassword,
         boolean sampleProducts,
         Path dataDir,
+        @DefaultValue("disk") String photoStorage,
         String jwtSecret,
         @DefaultValue Sms sms,
         String googleClientId,
@@ -27,6 +28,10 @@ public record ShopProperties(
 
     public Path uploadDir() {
         return dataDir.resolve("uploads").toAbsolutePath().normalize();
+    }
+
+    public boolean photosInDatabase() {
+        return "database".equalsIgnoreCase(photoStorage);
     }
 
     public boolean googleLogin() {

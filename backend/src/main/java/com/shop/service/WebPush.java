@@ -3,11 +3,12 @@ package com.shop.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shop.config.ShopProperties;
 import com.shop.model.PushSubscription;
+import com.shop.model.StoredSecret;
 import com.shop.repo.PushSubscriptionRepository;
+import com.shop.repo.StoredSecretRepository;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.math.BigInteger;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -51,7 +52,7 @@ import org.springframework.stereotype.Service;
  * Notifications that pop up on the customer's phone or computer, like a shopping app's, through the browser's
  * own push service (Web Push). Free, and needs no outside account. Messages are encrypted so that only the
  * customer's browser can read them (RFC 8291), and signed with this shop's key (VAPID, RFC 8292), which is made
- * on first start and kept in the data folder as push-keys.properties.
+ * on first start and kept in the database (a shop that used push-keys.properties in the data folder has it moved in).
  */
 @Service
 public class WebPush {
@@ -73,30 +74,37 @@ public class WebPush {
     private final byte[] publicKey;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    WebPush(PushSubscriptionRepository subscriptions, ObjectMapper json, ShopProperties shop) throws IOException, GeneralSecurityException {
+    WebPush(PushSubscriptionRepository subscriptions, ObjectMapper json, ShopProperties shop, StoredSecretRepository secrets)
+            throws IOException, GeneralSecurityException {
         this.subscriptions = subscriptions;
         this.json = json;
         this.contact = "mailto:" + shop.adminEmail();
-        Path file = shop.dataDir().resolve("push-keys.properties").toAbsolutePath().normalize();
-        Properties keys = new Properties();
-        if (Files.exists(file)) {
-            try (InputStream in = Files.newInputStream(file)) {
-                keys.load(in);
+        // Kept as "private key|public key". If it changes, customers must turn notifications on again.
+        String keys = secrets.findById(SECRET).map(StoredSecret::getValue).orElse(null);
+        if (keys == null) {
+            Path file = shop.dataDir().resolve("push-keys.properties").toAbsolutePath().normalize();
+            if (Files.exists(file)) {
+                Properties old = new Properties();
+                try (InputStream in = Files.newInputStream(file)) {
+                    old.load(in);
+                }
+                keys = old.getProperty("private") + "|" + old.getProperty("public");
+                log.info("Moved the key for app notifications from {} into the database", file);
+            } else {
+                KeyPair pair = newKeyPair();
+                keys = Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()) + "|"
+                        + b64url.encodeToString(raw((ECPublicKey) pair.getPublic()));
+                log.info("Made the key for app notifications");
             }
-        } else {
-            KeyPair pair = newKeyPair();
-            keys.setProperty("private", Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()));
-            keys.setProperty("public", b64url.encodeToString(raw((ECPublicKey) pair.getPublic())));
-            Files.createDirectories(file.getParent());
-            try (OutputStream out = Files.newOutputStream(file)) {
-                keys.store(out, "This shop's key for app notifications. Keep it: if it changes, customers must turn notifications on again.");
-            }
-            log.info("Made the key for app notifications, in {}", file);
+            secrets.save(new StoredSecret(SECRET, keys));
         }
+        String[] parts = keys.split("\\|");
         this.privateKey = (ECPrivateKey) KeyFactory.getInstance("EC")
-                .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(keys.getProperty("private"))));
-        this.publicKey = fromB64url.decode(keys.getProperty("public"));
+                .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(parts[0])));
+        this.publicKey = fromB64url.decode(parts[1]);
     }
+
+    private static final String SECRET = "push-keys";
 
     /** The shop's public key, which the browser needs to subscribe. */
     public String publicKey() {

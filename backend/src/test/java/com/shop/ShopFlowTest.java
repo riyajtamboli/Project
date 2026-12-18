@@ -123,6 +123,22 @@ class ShopFlowTest {
     }
 
     @Test
+    void uploadedPhotosAreServedBack() throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R', 1, 2, 3};
+        var photo = new MockMultipartFile("file", "photo.png", "image/png", png);
+        String url = json.readTree(mvc.perform(multipart("/api/admin/images").file(photo).header("Authorization", "Bearer " + admin()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("url").asText();
+        assertThat(url).matches("/uploads/[0-9a-f-]{36}\\.png");
+        var served = mvc.perform(get(url)).andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(served.getContentAsByteArray()).isEqualTo(png);
+        assertThat(served.getContentType()).isEqualTo("image/png");
+        assertThat(served.getHeader("Cache-Control")).contains("immutable");
+        mvc.perform(get("/uploads/../application.yml")).andExpect(status().is4xxClientError());
+        mvc.perform(get("/uploads/" + UUID.randomUUID() + ".png")).andExpect(status().isNotFound());
+        mvc.perform(get("/healthz")).andExpect(status().isOk());
+    }
+
+    @Test
     void couponsReduceTheTotalOnlyWhileTheyWork() throws Exception {
         String code = "T" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         String alice = customer();

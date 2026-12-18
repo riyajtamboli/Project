@@ -81,7 +81,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecretKey jwtKey(ShopProperties shop) throws IOException {
+    SecretKey jwtKey(ShopProperties shop, org.springframework.core.env.Environment env) throws IOException {
+        if (!env.getProperty("DATABASE_URL", "").isBlank() && (shop.jwtSecret() == null || shop.jwtSecret().isBlank())) {
+            // A hosted server's disk is wiped on restart: a key kept there would sign everyone out each time.
+            throw new IllegalStateException("Set JWT_SECRET (any random text of 32 characters or more) in your host's "
+                    + "environment settings, then deploy again.");
+        }
         byte[] key;
         if (shop.jwtSecret() != null && !shop.jwtSecret().isBlank()) {
             key = shop.jwtSecret().getBytes(StandardCharsets.UTF_8);

@@ -44,6 +44,15 @@ To use MySQL instead of the built-in database, in PowerShell:
 
 It starts empty; data is not copied across.
 
+## Hosting (free: Render + Neon)
+
+`Dockerfile` builds the website and the server into one image; `render.yaml` sets it up on Render.
+In Render: New > Blueprint, pick this repository, then fill in `DATABASE_URL` (Neon's connection string, as Neon
+shows it) and `ADMIN_PASSWORD`. When `DATABASE_URL` is set the shop uses PostgreSQL, keeps photos in the
+database and adds no sample products. Point an uptime monitor at `/healthz`, which never touches the database.
+
+Run the tests against PostgreSQL too with `.\mvnw.cmd test -Dshop.postgres=true`.
+
 ## Before going live
 
 - Host it behind HTTPS.

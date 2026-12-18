@@ -4,12 +4,16 @@ shop:
   currency: INR
   delivery-fee: 49
   free-delivery-above: 999
-  admin-email: admin@shop.local
+  admin-email: ${ADMIN_EMAIL:admin@shop.local}
   # Leave empty to have a random password generated on first start
   # (saved in backend/data/admin-password.txt).
   admin-password: ${ADMIN_PASSWORD:}
-  sample-products: true
+  sample-products: ${SAMPLE_PRODUCTS:true}
   data-dir: ./data
+  # Where uploaded product photos are kept. disk: in the data folder.
+  # database: in the database, for hosting where the server's own disk is wiped on restart.
+  # (When DATABASE_URL is set this becomes database by itself.)
+  photo-storage: ${PHOTO_STORAGE:disk}
   # Leave empty to have a key generated and kept in the data folder.
   jwt-secret: ${JWT_SECRET:}
 
@@ -83,7 +87,12 @@ shop:
 # ---- Technical settings ----
 server:
   port: ${PORT:8080}
+  # When the shop runs behind a host's proxy (Render and the like): framework, so it knows it is on https.
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
+  shutdown: graceful
 
+# Hosting: set DATABASE_URL (postgresql://user:password@host/dbname?sslmode=require, exactly as Neon gives it)
+# and the shop uses that database instead of the file below. See HostedDatabase.java.
 spring:
   datasource:
     url: jdbc:h2:file:${shop.data-dir}/shop
