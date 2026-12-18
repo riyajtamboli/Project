@@ -1,6 +1,7 @@
 package com.shop.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.shop.repo.UserRepository;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,7 +19,13 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -30,21 +37,30 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, ShopProperties shop) throws Exception {
+        // Google's sign-in button runs Google's script in a frame; allowed only when Google sign-in is switched on.
+        String google = shop.googleLogin() ? " https://accounts.google.com/gsi/" : "";
+        // Razorpay's payment window is its script plus frames from its own site.
+        String razorpay = shop.razorpay().on() ? " https://*.razorpay.com" : "";
         return http
                 // Safe to disable: login uses an Authorization header, never a cookie.
                 .csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/config", "/api/products/**", "/api/categories").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/config", "/api/products/**", "/api/categories", "/api/delivery/*",
+                                "/api/auth/facebook/start", "/api/auth/facebook/back").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register",
+                                "/api/auth/code/send", "/api/auth/code/check", "/api/auth/google",
+                                "/api/payments/razorpay/webhook").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         // Everything else is the website itself: pages, scripts, product photos.
                         .anyRequest().permitAll())
                 .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives(
                         "default-src 'self'; img-src 'self' https: data:; font-src 'self' data:; "
-                                + "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'")))
+                                + "script-src 'self'" + (google.isEmpty() ? "" : " https://accounts.google.com/gsi/client") + razorpay + "; "
+                                + "frame-src 'self'" + google + razorpay + "; connect-src 'self'" + google + razorpay + "; "
+                                + "style-src 'self' 'unsafe-inline'" + google + "; object-src 'none'; base-uri 'self'")))
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
     }
@@ -95,7 +111,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKey) {
-        return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+    JwtDecoder jwtDecoder(SecretKey jwtKey, UserRepository users) {
+        var decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
+        // A deleted account's sign-in stops working at once, not when it would have run out.
+        OAuth2TokenValidator<Jwt> notDeleted = token -> users.findById(Long.valueOf(token.getSubject()))
+                .filter(u -> !u.isDeleted()).isPresent()
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "This account no longer exists.", null));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), notDeleted));
+        return decoder;
     }
 }

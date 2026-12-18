@@ -23,7 +23,8 @@ public record Address(
         @NotBlank(message = "Enter a city") @Size(max = 100) String city,
 
         @Column(name = "ship_state", nullable = false, length = 100)
-        @NotBlank(message = "Enter a state") @Size(max = 100) String state,
+        @NotBlank(message = "Choose a state")
+        @Pattern(regexp = IndianStates.NAME_PATTERN, message = "Choose a state from the list") String state,
 
         @Column(name = "ship_pincode", nullable = false, length = 6)
         @NotBlank(message = "Enter a 6-digit PIN code")

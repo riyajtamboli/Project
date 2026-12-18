@@ -4,6 +4,17 @@
 param([switch]$Dev)
 $ErrorActionPreference = 'Stop'
 
+# Keys saved with setx reach only windows opened afterwards; a terminal opened earlier (such as one inside
+# VS Code) doesn't see them. Read them straight from Windows so the shop always gets the saved ones.
+foreach ($name in 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'SMS_MODE', 'MSG91_AUTH_KEY',
+                  'MSG91_CODE_TEMPLATE_ID', 'MSG91_ORDER_TEMPLATE_ID', 'GOOGLE_CLIENT_ID', 'FACEBOOK_APP_ID',
+                  'FACEBOOK_APP_SECRET', 'ADMIN_PASSWORD', 'JWT_SECRET') {
+    $saved = [Environment]::GetEnvironmentVariable($name, 'User')
+    if ($saved -and -not [Environment]::GetEnvironmentVariable($name, 'Process')) {
+        [Environment]::SetEnvironmentVariable($name, $saved, 'Process')
+    }
+}
+
 # Find a JDK 17 or newer. JAVA_HOME may point to an old Java 8, so check it instead of trusting it.
 function Get-JdkVersion($folder) {
     $release = Join-Path $folder 'release'

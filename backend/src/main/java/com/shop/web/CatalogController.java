@@ -2,6 +2,7 @@ package com.shop.web;
 
 import com.shop.config.ShopProperties;
 import com.shop.repo.ProductRepository;
+import com.shop.service.SmsSender;
 import com.shop.web.Dto.PageOf;
 import com.shop.web.Dto.ProductView;
 import com.shop.web.Dto.ShopConfig;
@@ -26,15 +27,21 @@ class CatalogController {
 
     private final ProductRepository products;
     private final ShopProperties shop;
+    private final SmsSender sms;
+    private final com.shop.service.DeliveryAreas delivery;
 
-    CatalogController(ProductRepository products, ShopProperties shop) {
+    CatalogController(ProductRepository products, ShopProperties shop, SmsSender sms, com.shop.service.DeliveryAreas delivery) {
+        this.delivery = delivery;
+        this.sms = sms;
         this.products = products;
         this.shop = shop;
     }
 
     @GetMapping("/config")
     ShopConfig config() {
-        return new ShopConfig(shop.name(), shop.currency(), shop.deliveryFee(), shop.freeDeliveryAbove());
+        return new ShopConfig(shop.name(), shop.currency(), shop.deliveryFee(), shop.freeDeliveryAbove(),
+                sms.on(), sms.orderUpdates(), shop.googleLogin() ? shop.googleClientId().trim() : null, shop.facebook().on(),
+                shop.gst().on(), shop.razorpay().on(), delivery.on());
     }
 
     @GetMapping("/categories")

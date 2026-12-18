@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Anchor, Breadcrumbs, Button, Divider, Group, Paper, Stack, Text, Title } from '@mantine/core'
+import { IconCash, IconMoodEmpty, IconShoppingCartPlus, IconTruckDelivery } from '@tabler/icons-react'
 import { useApi } from '../api.js'
-import { HeartButton } from '../ProductCard.jsx'
+import PincodeCheck from '../PincodeCheck.jsx'
+import { CartStepper, HeartButton, sayAdded } from '../ProductCard.jsx'
 import { MAX_QUANTITY, useShop } from '../shop.jsx'
-import { ErrorNote, Photo, Quantity, Stock, useTitle } from '../ui.jsx'
+import { Empty, Loading, Photo, Quantity, Stock, useTitle } from '../ui.jsx'
 
 export default function ProductPage() {
   const { id } = useParams()
@@ -13,50 +16,63 @@ export default function ProductPage() {
   useTitle(product?.name)
 
   if (error) {
-    return (
-      <section className="narrow">
-        <ErrorNote error={error} />
-        <Link className="button" to="/">See all products</Link>
-      </section>
-    )
+    return <Empty icon={IconMoodEmpty} title={error.message} titleOrder={1} action={<Button component={Link} to="/">See all products</Button>} />
   }
-  if (!product) return <p>Loading…</p>
+  if (!product) return <Loading what="product" rows={1} height={420} />
 
   const inCart = cart[product.id] ?? 0
   const left = Math.min(product.stock, MAX_QUANTITY) - inCart
 
   return (
-    <article className="product">
-      <div className="stand"><Photo product={product} /><HeartButton product={product} /></div>
-      <div className="product-info">
-        <Link to={`/?category=${encodeURIComponent(product.category)}`}>{product.category}</Link>
-        <h1>{product.name}</h1>
-        <p className="price">{money(product.price)}</p>
-        <p className="description">{product.description}</p>
+    <>
+      <Breadcrumbs mb="lg">
+        <Anchor component={Link} to="/">All products</Anchor>
+        <Anchor component={Link} to={`/?category=${encodeURIComponent(product.category)}`}>{product.category}</Anchor>
+      </Breadcrumbs>
+      <article className="two-columns">
+        <Paper className="product-photo"><Photo product={product} /><HeartButton product={product} /></Paper>
+        <Stack>
+          <Title order={1}>{product.name}</Title>
+          <Group gap="md" align="baseline">
+            <Text fz={32} fw={750} lh={1.2} className="number">{money(product.price)}</Text>
+            <Stock count={product.stock} />
+          </Group>
+          {product.description && <Text className="description" maw="60ch" lh={1.6}>{product.description}</Text>}
 
-        <p><Stock count={product.stock} /></p>
+          {inCart > 0 && (
+            <Group>
+              <CartStepper product={product} w={220} />
+              <Anchor component={Link} to="/cart" fw={600}>Go to cart</Anchor>
+            </Group>
+          )}
+          {inCart === 0 && left > 0 && (
+            <Group>
+              <Quantity value={Math.min(count, left)} max={left} onChange={setCount} name={product.name} />
+              <Button
+                leftSection={<IconShoppingCartPlus size={20} aria-hidden />}
+                onClick={() => {
+                  setQuantity(product.id, inCart + Math.min(count, left))
+                  setCount(1)
+                  sayAdded(product)
+                }}
+              >
+                Add to cart
+              </Button>
+            </Group>
+          )}
 
-        {left > 0 && (
-          <div className="buy">
-            <Quantity value={Math.min(count, left)} max={left} onChange={setCount} name={product.name} />
-            <button
-              className="button"
-              onClick={() => {
-                setQuantity(product.id, inCart + Math.min(count, left))
-                setCount(1)
-              }}
-            >
-              Add to cart
-            </button>
-          </div>
-        )}
-        {inCart > 0 && <p role="status">{inCart} in your cart. <Link to="/cart">Go to cart</Link></p>}
-
-        <p className="muted">
-          Pay in cash when it arrives. Delivery is {money(config.deliveryFee)}, free
-          from {money(config.freeDeliveryAbove)}.
-        </p>
-      </div>
-    </article>
+          <Divider my="xs" />
+          {config.pincodeCheck && <PincodeCheck />}
+          <Group wrap="nowrap" align="start">
+            <IconTruckDelivery size={22} aria-hidden style={{ flex: 'none' }} />
+            <Text>Delivery is {money(config.deliveryFee)}, free on orders of {money(config.freeDeliveryAbove)} or more</Text>
+          </Group>
+          <Group wrap="nowrap" align="start">
+            <IconCash size={22} aria-hidden style={{ flex: 'none' }} />
+            <Text>{config.onlinePayment ? 'Pay by UPI or card, or in cash when it arrives' : 'Pay in cash when it arrives'}</Text>
+          </Group>
+        </Stack>
+      </article>
+    </>
   )
 }

@@ -21,6 +21,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Optional<Product> findByIdAndActiveTrue(Long id);
 
+    List<Product> findByActiveTrueAndStockLessThanEqualOrderByStockAscNameAsc(int stock);
+
     List<Product> findByIdInAndActiveTrue(List<Long> ids);
 
     @Query("select distinct p.category from Product p where p.active = true order by p.category")

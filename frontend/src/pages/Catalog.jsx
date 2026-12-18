@@ -1,11 +1,17 @@
 import { Link, useSearchParams } from 'react-router-dom'
+import { Button, Group, Select, SimpleGrid, Skeleton, Text, Title } from '@mantine/core'
+import { IconSearchOff } from '@tabler/icons-react'
 import { useApi } from '../api.js'
 import ProductCard from '../ProductCard.jsx'
-import { useShop } from '../shop.jsx'
-import { ErrorNote, useTitle } from '../ui.jsx'
+import { Empty, ErrorNote, Pager, useTitle } from '../ui.jsx'
+
+const SORTS = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'price-low', label: 'Price: low to high' },
+  { value: 'price-high', label: 'Price: high to low' },
+]
 
 export default function Catalog() {
-  const { config, money } = useShop()
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const category = params.get('category') ?? ''
@@ -26,49 +32,53 @@ export default function Catalog() {
     setParams(next)
   }
 
+  const isFront = !q && !category && page === 0
   return (
     <>
-      <div className="catalog-head">
-        <h1>{q ? `Results for “${q}”` : category || 'All products'}</h1>
-        <p>Free delivery on orders of {money(config.freeDeliveryAbove)} or more</p>
+      <Group justify="space-between" align="end" mb="md" id="products">
+        <div>
+          <Title order={isFront ? 2 : 1} size="h2" className={isFront ? 'painted-title' : undefined}>{q ? `Results for “${q}”` : category || (isFront ? 'What’s in stock' : 'All products')}</Title>
+          {data && <Text c="gray.7" size="sm">{data.totalItems} {data.totalItems === 1 ? 'product' : 'products'}</Text>}
+        </div>
+        <Select aria-label="Sort by" data={SORTS} value={sort} onChange={(value) => change({ sort: value })} allowDeselect={false} w={190} />
+      </Group>
+
+      <div className="chips" role="group" aria-label="Category">
+        {['', ...(categories ?? [])].map((c) => (
+          <Button key={c} size="sm" radius="xl" variant={category === c ? 'filled' : 'default'} aria-pressed={category === c} onClick={() => change({ category: c })}>
+            {c || 'All'}
+          </Button>
+        ))}
       </div>
 
-      <div className="filters">
-        <div className="chips" role="group" aria-label="Category">
-          {['', ...(categories ?? [])].map((c) => (
-            <button key={c} aria-pressed={category === c} onClick={() => change({ category: c })}>{c || 'All'}</button>
-          ))}
-        </div>
-        <label>
-          Sort by{' '}
-          <select value={sort} onChange={(e) => change({ sort: e.target.value })}>
-            <option value="newest">Newest</option>
-            <option value="price-low">Price, low to high</option>
-            <option value="price-high">Price, high to low</option>
-          </select>
-        </label>
+      <div style={{ marginTop: 24 }}>
+        <ErrorNote error={error} retry={reload} />
+        {!data && loading && (
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} role="status" aria-label="Loading products">
+            {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} height={380} radius="lg" />)}
+          </SimpleGrid>
+        )}
+        {data?.items.length === 0 && (
+          <Empty
+            icon={IconSearchOff}
+            title={q || category ? 'No products match' : 'No products have been added yet'}
+            action={(q || category) && <Button component={Link} to="/">See all products</Button>}
+          />
+        )}
+        {data?.items.length > 0 && (
+          <ul className="plain cards" aria-busy={loading}>
+            {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
+          </ul>
+        )}
+        <Pager
+          page={page}
+          totalPages={data?.totalPages}
+          onChange={(n) => {
+            change({ page: n })
+            window.scrollTo(0, 0)
+          }}
+        />
       </div>
-
-      <ErrorNote error={error} retry={reload} />
-      {!data && loading && <p>Loading products…</p>}
-      {data && data.items.length === 0 && (
-        <div className="empty">
-          <p>{q || category ? 'No products match.' : 'No products have been added yet.'}</p>
-          {(q || category) && <Link className="button" to="/">See all products</Link>}
-        </div>
-      )}
-      {data && data.items.length > 0 && (
-        <ul className="cards" aria-busy={loading}>
-          {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
-        </ul>
-      )}
-      {data && data.totalPages > 1 && (
-        <nav className="pager" aria-label="Pages">
-          <button className="button quiet" disabled={page === 0} onClick={() => change({ page: page - 1 })}>Previous</button>
-          <span>Page {page + 1} of {data.totalPages}</span>
-          <button className="button quiet" disabled={page + 1 >= data.totalPages} onClick={() => change({ page: page + 1 })}>Next</button>
-        </nav>
-      )}
     </>
   )
 }

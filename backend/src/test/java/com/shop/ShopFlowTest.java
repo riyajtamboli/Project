@@ -146,7 +146,7 @@ class ShopFlowTest {
         String alice = customer();
         String bob = customer();
         String address = """
-                {"fullName":"A","phone":"9876543210","line":"1 Road","city":"Pune","state":"MH","pincode":"411001"}""";
+                {"fullName":"A","phone":"9876543210","line":"1 Road","city":"Pune","state":"Maharashtra","pincode":"411001"}""";
         long id = json.readTree(mvc.perform(auth(post("/api/me/addresses"), alice).content(address))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("id").asLong();
         mvc.perform(auth(put("/api/me/addresses/" + id), bob).content(address)).andExpect(status().isNotFound());
@@ -164,6 +164,51 @@ class ShopFlowTest {
         }
         mvc.perform(auth(delete("/api/me/wishlist/" + mug), alice)).andExpect(status().isOk());
         assertThat(list("/api/me/wishlist", alice)).isEmpty();
+    }
+
+    @Test
+    void profileChangesNameAndPhoneAndKeepsPhonesUnique() throws Exception {
+        String alice = customer();
+        String bob = customer();
+        mvc.perform(auth(put("/api/me/profile"), alice).content("{\"name\":\" Alice \",\"phone\":\"9876543210\"}"))
+                .andExpect(status().isOk());
+        JsonNode profile = list("/api/me/profile", alice);
+        assertThat(profile.path("name").asText()).isEqualTo("Alice");
+        assertThat(profile.path("phone").asText()).isEqualTo("9876543210");
+        mvc.perform(auth(put("/api/me/profile"), bob).content("{\"name\":\"Bob\",\"phone\":\"9876543210\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(auth(put("/api/me/profile"), bob).content("{\"name\":\"Bob\",\"phone\":\"12345\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(auth(put("/api/me/profile"), alice).content("{\"name\":\"Alice\",\"phone\":\"\"}"))
+                .andExpect(status().isOk());
+        assertThat(list("/api/me/profile", alice).path("phone").isNull()).isTrue();
+    }
+
+    @Test
+    void deletingAnAccountSignsItOutAndKeepsItsOrders() throws Exception {
+        String email = UUID.randomUUID() + "@test.local";
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"A\",\"email\":\"" + email + "\",\"password\":\"password1\"}")).andExpect(status().isCreated());
+        String alice = login(email, "password1");
+        long id = order(alice, 1, "349").path("id").asLong();
+
+        String wrong = "{\"password\":\"nope\"}";
+        String right = "{\"password\":\"password1\"}";
+        mvc.perform(auth(post("/api/me/delete"), alice).content(wrong)).andExpect(status().isBadRequest());
+        mvc.perform(auth(post("/api/me/delete"), alice).content(right)).andExpect(status().isConflict()); // on its way
+        mvc.perform(auth(post("/api/orders/" + id + "/cancel"), alice)).andExpect(status().isOk());
+        mvc.perform(auth(post("/api/me/delete"), alice).content(right)).andExpect(status().isNoContent());
+
+        mvc.perform(auth(get("/api/orders"), alice)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"password1\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(auth(get("/api/admin/orders?status=CANCELLED"), admin())).andExpect(status().isOk());
+        assertThat(list("/api/admin/orders?status=CANCELLED", admin()).path("items").toString())
+                .contains("\"id\":" + id).doesNotContain(email);
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON) // the email is free again
+                .content("{\"name\":\"A\",\"email\":\"" + email + "\",\"password\":\"password1\"}")).andExpect(status().isCreated());
+        mvc.perform(auth(post("/api/me/delete"), admin()).content("{\"password\":\"admin-test-password\"}"))
+                .andExpect(status().isConflict());
     }
 
     // ---- helpers ----
@@ -189,7 +234,7 @@ class ShopFlowTest {
     private String orderBody(int quantity, String total) {
         return """
                 {"items":[{"productId":%d,"quantity":%d}],"expectedTotal":%s,
-                 "address":{"fullName":"A","phone":"9876543210","line":"1 Road","city":"Pune","state":"MH","pincode":"411001"}}"""
+                 "address":{"fullName":"A","phone":"9876543210","line":"1 Road","city":"Pune","state":"Maharashtra","pincode":"411001"}}"""
                 .formatted(mug, quantity, total);
     }
 

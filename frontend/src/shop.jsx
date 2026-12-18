@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Button, Container, Text, Title } from '@mantine/core'
 import { api, readSession, useApi, writeSession } from './api.js'
 
 const CART_KEY = 'shop.cart'
@@ -63,6 +64,12 @@ export function ShopProvider({ children }) {
         updateCart(next)
       },
       clearCart: () => updateCart({}),
+      /** Adds several products at once: {productId: quantity}. */
+      addToCart(additions) {
+        const next = { ...cart }
+        for (const [id, n] of Object.entries(additions)) next[id] = Math.min((next[id] ?? 0) + n, MAX_QUANTITY)
+        updateCart(next)
+      },
       loggedOut,
       signOut() {
         loggedOut.current = true
@@ -81,11 +88,11 @@ export function ShopProvider({ children }) {
 
   if (error) {
     return (
-      <main className="page narrow">
-        <h1>The shop isn't responding</h1>
-        <p>{error.message}</p>
-        <button className="button" onClick={reload}>Try again</button>
-      </main>
+      <Container component="main" size="xs" py={80}>
+        <Title order={1} size="h2" mb="sm">The shop isn't responding</Title>
+        <Text mb="lg">{error.message}</Text>
+        <Button onClick={reload}>Try again</Button>
+      </Container>
     )
   }
   if (!config) return null

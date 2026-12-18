@@ -13,6 +13,58 @@ shop:
   # Leave empty to have a key generated and kept in the data folder.
   jwt-secret: ${JWT_SECRET:}
 
+  # ---- Optional features: each stays hidden from customers until switched on here ----
+
+  # Sign up and sign in with a code by text message, and order updates by text.
+  #   none: off.  log: print the messages in the server window instead of sending them, to try it out.
+  #   msg91: really send them through MSG91 (msg91.com).
+  # For msg91: finish DLT registration, then in MSG91 make a template for the code that uses the variable ##code##,
+  # for example "##code## is your Riyaz General stores code. It works for 5 minutes. Do not share it." Optionally make
+  # one for order updates using ##order## and ##status##, for example "Riyaz General stores: Order ##order## ##status##."
+  # Set the auth key as the MSG91_AUTH_KEY environment variable, never in this file.
+  sms:
+    mode: ${SMS_MODE:none}
+    daily-limit: 300
+    msg91:
+      auth-key: ${MSG91_AUTH_KEY:}
+      code-template-id: ${MSG91_CODE_TEMPLATE_ID:}
+      order-template-id: ${MSG91_ORDER_TEMPLATE_ID:}
+
+  # "Continue with Google". Create an OAuth client ID of type "Web application" in Google Cloud Console,
+  # add your website's address under Authorised JavaScript origins, and paste the ID here.
+  google-client-id: ${GOOGLE_CLIENT_ID:972495211102-64vitguef9ld5pdsh7hsqr47ml1tt3sh.apps.googleusercontent.com}
+
+  # "Continue with Facebook". At developers.facebook.com create an app with Facebook Login, and under
+  # Valid OAuth Redirect URIs add https://YOUR-SITE/api/auth/facebook/back. Paste the App ID here and set the
+  # App secret as the FACEBOOK_APP_SECRET environment variable, so it never sits in this file.
+  facebook:
+    app-id: ${FACEBOOK_APP_ID:}
+    app-secret: ${FACEBOOK_APP_SECRET:}
+
+  # Pay online by UPI or card, through Razorpay (razorpay.com). Off until both keys are set.
+  # Dashboard > Account & Settings > API keys: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET as environment variables.
+  # Start with the test-mode keys (rzp_test_...), then switch to live ones after Razorpay activates your account.
+  # Dashboard > Webhooks: add https://YOUR-SITE/api/payments/razorpay/webhook with events order.paid,
+  # refund.processed and refund.failed, and set its secret as RAZORPAY_WEBHOOK_SECRET.
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:rzp_test_UDUTh76qXwXGK8}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+
+  # GST invoices, made when an order is marked delivered. Fill in all three to switch them on.
+  # Prices on the website are treated as including GST. Then give each product its GST rate and HSN code
+  # in Manage shop > Products. Have your accountant check one invoice before you rely on them.
+  gst:
+    gstin: ""
+    legal-name: ""
+    # Use | and one line per address line, for example:
+    # address: |
+    #   12 Station Road
+    #   Pune 411001
+    address: ""
+    # regular, or composition (makes a "bill of supply" with no tax shown)
+    scheme: regular
+
 # ---- Technical settings ----
 server:
   port: ${PORT:8080}

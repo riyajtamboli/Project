@@ -19,12 +19,34 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     Optional<Order> findByIdAndCustomerId(Long id, Long customerId);
 
+    boolean existsByCustomerIdAndStatusIn(Long customerId, java.util.Collection<com.shop.model.OrderStatus> statuses);
+
     @EntityGraph(attributePaths = "customer")
     Page<Order> findByStatus(OrderStatus status, Pageable page);
 
     @Override
     @EntityGraph(attributePaths = "customer")
     Page<Order> findAll(Pageable page);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.razorpayOrderId = :razorpayOrderId")
+    Optional<Order> findLockedByRazorpayOrderId(String razorpayOrderId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.refundId = :refundId")
+    Optional<Order> findLockedByRefundId(String refundId);
+
+    @Query("select o.id from Order o where o.status = :status and o.placedAt < :before")
+    List<Long> findIdsByStatusPlacedBefore(OrderStatus status, java.time.Instant before);
+
+    @Query("select o.id from Order o where o.refundStatus = 'pending'")
+    List<Long> findIdsWithPendingRefund();
+
+    /** Orders since a moment, with their items, for the sales dashboard. */
+    @EntityGraph(attributePaths = "items")
+    List<Order> findByPlacedAtGreaterThanEqual(java.time.Instant since);
+
+    long countByStatus(OrderStatus status);
 
     /** Locks the order while its status changes, so it cannot be cancelled twice at once. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

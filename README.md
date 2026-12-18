@@ -15,8 +15,9 @@ Sign in as the shop owner with `admin@shop.local`. The password is created on th
 | --- | --- |
 | Shop name, currency, delivery fee, free-delivery limit | `backend/src/main/resources/application.yml`, then restart |
 | Products, prices, stock, photos | Sign in as the owner, then Manage shop > Products |
-| Colours | top of `frontend/src/styles.css` |
-| Phone and PIN code rules (set up for India) | `Address.java` and `Checkout.jsx` |
+| Colours | `frontend/src/theme.js` |
+| Phone and PIN code rules (set up for India) | `Address.java` and `AddressFields.jsx` |
+| Sign-up and sign-in by text code (MSG91), Google and Facebook sign-in, UPI and card payments (Razorpay), GST invoices | `application.yml`, under "Optional features". Each is off until filled in |
 
 The eight sample products can be edited or hidden in Manage shop.
 
@@ -24,7 +25,7 @@ The eight sample products can be edited or hidden in Manage shop.
 
 `start.cmd -Dev` also opens http://localhost:5173, which updates as you save frontend files.
 
-- `frontend/src/pages`: one file per page
+- `frontend/src/pages`: one file per page, built with [Mantine](https://mantine.dev) components
 - `backend/src/main/java/com/shop/web`: the API
 - `backend/src/main/java/com/shop/service/OrderService.java`: ordering, stock and cancelling
 
@@ -47,6 +48,6 @@ It starts empty; data is not copied across.
 
 - Host it behind HTTPS.
 - Limit repeated sign-in attempts (for example at the proxy or host).
-- Add online payment if you want it. Only cash on delivery works now.
 - Add order emails and password reset. Neither exists yet.
+- Text messages go through MSG91, which needs DLT registration in India.
 - Publish your privacy, returns and contact pages.

@@ -84,6 +84,8 @@ class AdminController {
         p.setStock(r.stock());
         p.setImageUrl(r.imageUrl() == null || r.imageUrl().isBlank() ? null : r.imageUrl().trim());
         p.setActive(r.active());
+        p.setHsnCode(r.hsnCode() == null || r.hsnCode().isBlank() ? null : r.hsnCode());
+        p.setGstRate(r.gstRate());
         return ProductView.of(products.saveAndFlush(p));
     }
 
@@ -118,9 +120,30 @@ class AdminController {
         return PageOf.of(status == null ? orders.findAll(request) : orders.findByStatus(status, request), OrderView::of);
     }
 
+    record Sender(String name, String address) {}
+    record Labels(Sender from, List<OrderView> orders) {}
+
+    /** Orders to print shipping labels for, in the order asked. */
+    @GetMapping("/orders/labels")
+    @Transactional(readOnly = true)
+    public Labels labels(@RequestParam List<Long> ids) {
+        if (ids.isEmpty() || ids.size() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose 1 to 100 orders.");
+        }
+        var found = new java.util.HashMap<Long, OrderView>();
+        orders.findAllById(ids).forEach(o -> found.put(o.getId(), OrderView.of(o)));
+        String address = shop.gst().address();
+        return new Labels(new Sender(shop.gst().on() && !shop.gst().legalName().isBlank() ? shop.gst().legalName() : shop.name(),
+                        address == null || address.isBlank() ? null : address.trim()),
+                ids.stream().distinct().map(found::get).filter(java.util.Objects::nonNull).toList());
+    }
+
     @PutMapping("/orders/{id}/status")
     @Transactional
     public OrderView changeStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest r) {
+        if (r.status() == OrderStatus.PLACED || r.status() == OrderStatus.AWAITING_PAYMENT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An order paying online becomes placed by itself once it's paid.");
+        }
         return OrderView.of(orderService.changeStatus(id, r.status()));
     }
 }

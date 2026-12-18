@@ -25,7 +25,7 @@ export class ApiError extends Error {
 }
 
 // These work without signing in, so an expired sign-in must not break them.
-const PUBLIC = /^\/(config|categories|products|auth\/(login|register))/
+const PUBLIC = /^\/(config|categories|products|delivery\/|auth\/(login|register|code|google))/
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
   const headers = {}

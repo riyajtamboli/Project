@@ -8,19 +8,12 @@ import com.shop.web.Dto.PasswordRequest;
 import com.shop.web.Dto.RegisterRequest;
 import com.shop.web.Dto.Session;
 import jakarta.validation.Valid;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,16 +26,14 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/auth")
 class AuthController {
 
-    private static final Duration SIGNED_IN_FOR = Duration.ofHours(12);
-
     private final UserRepository users;
     private final PasswordEncoder encoder;
-    private final JwtEncoder jwt;
+    private final Sessions sessions;
 
-    AuthController(UserRepository users, PasswordEncoder encoder, JwtEncoder jwt) {
+    AuthController(UserRepository users, PasswordEncoder encoder, Sessions sessions) {
         this.users = users;
         this.encoder = encoder;
-        this.jwt = jwt;
+        this.sessions = sessions;
     }
 
     @PostMapping("/register")
@@ -60,10 +51,13 @@ class AuthController {
 
     @PostMapping("/login")
     Session login(@Valid @RequestBody LoginRequest r) {
-        return users.findByEmail(normalise(r.email()))
-                .filter(u -> encoder.matches(r.password(), u.getPasswordHash()))
+        String login = r.email().trim();
+        // A 10-digit number is a mobile number; anything else is an email.
+        var user = login.matches("^[6-9]\\d{9}$") ? users.findByPhone(login) : users.findByEmail(normalise(login));
+        return user.filter(u -> !u.isDeleted() && encoder.matches(r.password(), u.getPasswordHash()))
                 .map(this::session)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "The email or password is wrong."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "The email, mobile number or password is wrong."));
     }
 
     @PutMapping("/password")
@@ -71,7 +65,7 @@ class AuthController {
     void changePassword(@AuthenticationPrincipal Jwt token, @Valid @RequestBody PasswordRequest r) {
         User user = users.findById(Long.valueOf(token.getSubject())).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in again to continue."));
-        if (!encoder.matches(r.currentPassword(), user.getPasswordHash())) {
+        if (user.hasPassword() && (r.currentPassword() == null || !encoder.matches(r.currentPassword(), user.getPasswordHash()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The current password is wrong.");
         }
         user.setPasswordHash(encoder.encode(r.newPassword()));
@@ -83,15 +77,6 @@ class AuthController {
     }
 
     private Session session(User u) {
-        Instant now = Instant.now();
-        var claims = JwtClaimsSet.builder()
-                .subject(u.getId().toString())
-                .claim("role", u.getRole().name())
-                .issuedAt(now)
-                .expiresAt(now.plus(SIGNED_IN_FOR))
-                .build();
-        var header = JwsHeader.with(MacAlgorithm.HS256).build();
-        String token = jwt.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return new Session(token, u.getName(), u.getEmail(), u.getRole());
+        return sessions.start(u);
     }
 }

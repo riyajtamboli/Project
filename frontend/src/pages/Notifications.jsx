@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { Anchor, Badge, Group, Paper, Text } from '@mantine/core'
+import { IconBell } from '@tabler/icons-react'
 import { api, useApi } from '../api.js'
 import { useShop } from '../shop.jsx'
-import { ErrorNote, formatDate, useTitle } from '../ui.jsx'
+import { Empty, ErrorNote, formatDate, Loading, PageTitle, useTitle } from '../ui.jsx'
 
 export default function Notifications() {
   const { reloadUnread } = useShop()
@@ -17,19 +19,23 @@ export default function Notifications() {
 
   return (
     <>
-      <h1>Notifications</h1>
+      <PageTitle>Notifications</PageTitle>
       <ErrorNote error={error} retry={reload} />
-      {!list && !error && <p>Loading notifications…</p>}
-      {list?.length === 0 && <p className="empty">Nothing yet. Updates about your orders appear here.</p>}
-      <ul className="notices">
-        {list?.map((n) => (
-          <li key={n.id}>
-            <Link to={`/orders/${n.orderId}`}>{n.message}</Link>
-            {!n.seen && <span className="count">New</span>}
-            <span className="muted">{formatDate(n.createdAt)}</span>
-          </li>
-        ))}
-      </ul>
+      {!list && !error && <Loading what="notifications" height={56} />}
+      {list?.length === 0 && <Empty icon={IconBell} title="Nothing yet">Updates about your orders appear here.</Empty>}
+      {list?.length > 0 && (
+        <Paper withBorder component="ul" className="plain rows">
+          {list.map((n) => (
+            <Group component="li" key={n.id} px="lg" py="md" justify="space-between" gap="xs">
+              <Group gap="sm">
+                <Anchor component={Link} to={`/orders/${n.orderId}`} fw={n.seen ? 400 : 650}>{n.message}</Anchor>
+                {!n.seen && <Badge size="md" color="label.6" c="black">New</Badge>}
+              </Group>
+              <Text size="sm" c="gray.7">{formatDate(n.createdAt)}</Text>
+            </Group>
+          ))}
+        </Paper>
+      )}
     </>
   )
 }

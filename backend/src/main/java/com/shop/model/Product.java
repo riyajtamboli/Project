@@ -33,6 +33,13 @@ public class Product {
     @Column(length = 500)
     private String imageUrl;
 
+    /** For GST invoices: the HSN code and the GST rate in percent. Empty until the owner fills them in. */
+    @Column(length = 8)
+    private String hsnCode;
+
+    @Column(precision = 5, scale = 2)
+    private BigDecimal gstRate;
+
     /** Hidden products stay in the database so old orders keep their history. */
     @Column(nullable = false)
     private boolean active = true;
@@ -62,6 +69,10 @@ public class Product {
     public void setStock(int stock) { this.stock = stock; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public String getHsnCode() { return hsnCode; }
+    public void setHsnCode(String hsnCode) { this.hsnCode = hsnCode; }
+    public BigDecimal getGstRate() { return gstRate; }
+    public void setGstRate(BigDecimal gstRate) { this.gstRate = gstRate; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
 }
